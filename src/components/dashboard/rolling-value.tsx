@@ -38,7 +38,7 @@ export function RollingValue({ value, digits, unit }: { value: number | undefine
 
   return <>
     <div className="mt-2 min-[720px]:mt-4 flex min-h-9 min-[720px]:min-h-10 items-baseline gap-1.5">
-      <strong className="inline-flex h-9 align-bottom text-[24px] min-[720px]:text-[30px] leading-9 font-semibold text-neutral-900 tabular-nums">
+      <strong className="inline-flex h-9 align-bottom text-[24px] min-[720px]:text-[30px] leading-9 font-semibold text-[var(--ink)] tabular-nums">
         <span className="sr-only">{currentText}</span>
         {characters.map((character, index) => {
           const oldCharacter = previousCharacters[index] ?? " ";
@@ -52,10 +52,10 @@ export function RollingValue({ value, digits, unit }: { value: number | undefine
           </span>;
         })}
       </strong>
-      {unit && <span className="text-[10px] min-[720px]:text-xs font-medium text-neutral-500">{unit}</span>}
+      {unit && <span className="text-[10px] min-[720px]:text-xs font-medium text-[var(--muted)]">{unit}</span>}
     </div>
-    <span className="mt-1 flex h-4 items-center gap-1 text-[9px] min-[720px]:text-[10px] font-medium text-neutral-500" aria-label={changed ? `${rising ? "Naik" : "Turun"} ${Math.abs(delta)} ${unit ?? "pH"} dari pembacaan sebelumnya` : "Belum ada perubahan"}>
-      <DirectionIcon aria-hidden="true" className={`h-3 w-3 ${changed ? "text-[#2D5A3C]" : "text-neutral-400"}`} />
+    <span className="mt-1 flex h-4 items-center gap-1 text-[9px] min-[720px]:text-[10px] font-medium text-[var(--muted)]" aria-label={changed ? `${rising ? "Naik" : "Turun"} ${Math.abs(delta)} ${unit ?? "pH"} dari pembacaan sebelumnya` : "Belum ada perubahan"}>
+      <DirectionIcon aria-hidden="true" className={`h-3 w-3 ${changed ? "text-[var(--accent)]" : "text-[var(--muted)]"}`} />
       {snapshot.value === undefined ? "Menunggu data" : changed ? `${rising ? "+" : "−"}${Math.abs(delta).toFixed(digits)} ${unit ?? "pH"}` : "Tetap"}
     </span>
   </>;

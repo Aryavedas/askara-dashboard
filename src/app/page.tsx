@@ -7,14 +7,15 @@ import { DashboardMetrics } from "@/components/dashboard/dashboard-metrics";
 import { DesktopSidebar, MobileHeader, MobileNavigation, type DashboardTab } from "@/components/dashboard/dashboard-navigation";
 import { DevicesPanel } from "@/components/dashboard/devices-panel";
 import { TelemetryPanel } from "@/components/dashboard/telemetry-panel";
+import { useTimeTheme } from "@/components/dashboard/use-time-theme";
 import { useTelemetry } from "@/components/dashboard/use-telemetry";
 import { ManualControls } from "@/components/dashboard/manual-controls";
 import { TdsChart } from "@/components/dashboard/tds-chart";
-
 import { NavigationNote } from "@/components/dashboard/navigation-note";
 import type { SmartDestination } from "@/components/dashboard/smart-navigation";
 
 export default function HomePage() {
+  useTimeTheme();
   const [destination, setDestination] = useState<SmartDestination | null>(null);
   const [noteId, setNoteId] = useState(0);
   const dismissNote = useCallback(() => setDestination(null), []);
@@ -50,7 +51,7 @@ export default function HomePage() {
   }
 
   return (
-    <div className="relative isolate min-h-screen bg-[#F1F8F4] pb-[calc(11.5rem+env(safe-area-inset-bottom))] lg:pb-0">
+    <div className="relative isolate min-h-screen bg-[var(--page)] pb-[calc(11.5rem+env(safe-area-inset-bottom))] lg:pb-0">
       <DesktopSidebar activeTab={activeTab} onNavigate={navigate} />
       <MobileHeader />
       {destination && <NavigationNote key={noteId} message={destination.message} onDismiss={dismissNote} />}
@@ -62,7 +63,7 @@ export default function HomePage() {
         {activeTab === "home" && <>
         <DashboardMetrics reading={telemetry.reading} onNavigate={smartNavigate} />
         <section className="grid gap-2 min-[720px]:gap-2.5 min-[720px]:grid-cols-[minmax(0,1.618fr)_minmax(270px,1fr)]">
-          {/* <TdsChart /> */}
+          <TdsChart />
           <ManualControls highlighted={destination?.target} activeOutput={activeOutput} onRun={runOutput} />
           {/* <ActivityFeed /> */}
         </section>

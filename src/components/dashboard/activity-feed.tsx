@@ -8,10 +8,10 @@ const activities = [
 
 export function ActivityFeed() {
   return (
-    <article className="overflow-hidden rounded-[20px] border border-[#D8E2D5]/90 bg-white min-[720px]:col-span-2">
-      <div className="flex min-h-[58px] items-center justify-between gap-2.5 border-b border-[#DCE8D9] px-3.5 py-3"><div><h2 className="text-[13px] font-semibold tracking-[-0.015em]">Aktivitas</h2><p className="mt-1 text-[9px] text-[#29443A]">Pembaruan terbaru</p></div><button className="grid h-[30px] w-[30px] place-items-center rounded-lg bg-[#EAF3DD] text-[#315F40] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2F9988]" aria-label="Lihat semua aktivitas"><ChevronRight className="h-[17px] w-[17px]" /></button></div>
+    <article className="overflow-hidden rounded-[20px] border border-[var(--line)]/90 bg-[var(--surface)] min-[720px]:col-span-2">
+      <div className="flex min-h-[58px] items-center justify-between gap-2.5 border-b border-[var(--line)] px-3.5 py-3"><div><h2 className="text-[13px] font-semibold tracking-[-0.015em]">Aktivitas</h2><p className="mt-1 text-[9px] text-[var(--ink)]">Pembaruan terbaru</p></div><button className="grid h-[30px] w-[30px] place-items-center rounded-lg bg-[#EAF3DD] text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2F9988]" aria-label="Lihat semua aktivitas"><ChevronRight className="h-[17px] w-[17px]" /></button></div>
       <div className="px-3.5 py-0.5">
-        {activities.map(({ dot, title, detail, time }, index) => <div className={`grid grid-cols-[8px_1fr_auto] items-start gap-2.5 py-3 ${index < activities.length - 1 ? "border-b border-[#DCE8D9]" : ""}`} key={title}><i className={`mt-1 h-2 w-2 rounded-full ${dot}`} /><span><strong className="block text-[10px]">{title}</strong><small className="mt-[3px] block text-[9px] text-[#29443A]">{detail}</small></span><time className="text-[8px] text-[#29443A]">{time}</time></div>)}
+        {activities.map(({ dot, title, detail, time }, index) => <div className={`grid grid-cols-[8px_1fr_auto] items-start gap-2.5 py-3 ${index < activities.length - 1 ? "border-b border-[var(--line)]" : ""}`} key={title}><i className={`mt-1 h-2 w-2 rounded-full ${dot}`} /><span><strong className="block text-[10px]">{title}</strong><small className="mt-[3px] block text-[9px] text-[var(--ink)]">{detail}</small></span><time className="text-[8px] text-[var(--ink)]">{time}</time></div>)}
       </div>
     </article>
   );

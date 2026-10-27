@@ -16,18 +16,18 @@ export function ManualControls({ activeOutput, onRun, highlighted }: ManualContr
   const isBusy = Boolean(activeOutput);
 
   return (
-    <article className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
+    <article className="overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)]">
       {/* Header Panel */}
-      <div className="flex items-center justify-between border-b border-neutral-100 px-3 py-2.5 min-[720px]:px-4 min-[720px]:py-3">
+      <div className="flex items-center justify-between border-b border-[var(--line)] px-3 py-2.5 min-[720px]:px-4 min-[720px]:py-3">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-6 w-6 min-[720px]:h-8 min-[720px]:w-8 items-center justify-center rounded-lg bg-[#2D5A3C]/10 text-[#2D5A3C]">
+          <span className="flex h-6 w-6 min-[720px]:h-8 min-[720px]:w-8 items-center justify-center rounded-lg bg-[#2D5A3C]/10 text-[var(--accent)]">
             <SlidersHorizontal className="h-4 w-4" />
           </span>
           <div>
-            <h2 className="text-xs font-semibold tracking-tight text-neutral-900">
+            <h2 className="text-xs font-semibold tracking-tight text-[var(--ink)]">
               Kontrol manual
             </h2>
-            <p className="mt-0.5 text-[10px] text-neutral-500">
+            <p className="mt-0.5 text-[10px] text-[var(--muted)]">
               Jalankan 2 detik per kanal
             </p>
           </div>
@@ -37,10 +37,10 @@ export function ManualControls({ activeOutput, onRun, highlighted }: ManualContr
       {/* Bagian 1: Dosing Pumps (Pompa Nutrisi / pH) */}
       <div className="p-2.5 min-[720px]:p-3">
         <div className="mb-2 flex items-center justify-between px-0.5">
-          <span className="text-[10px] font-semibold tracking-wider text-neutral-400 uppercase">
+          <span className="text-[10px] font-semibold tracking-wider text-[var(--muted)] uppercase">
             Pompa Dosing
           </span>
-          <span className="text-[10px] font-medium text-neutral-400">
+          <span className="text-[10px] font-medium text-[var(--muted)]">
             {activeOutput ? "Sedang memompa..." : "Siaga"}
           </span>
         </div>
@@ -53,14 +53,14 @@ export function ManualControls({ activeOutput, onRun, highlighted }: ManualContr
               <button
                 key={id}
                 id={`control-${id}`}
-                style={highlighted === `control-${id}` ? { outline: "2px solid #2D5A3C", outlineOffset: 4, scrollMargin: 100 } : undefined}
+                style={highlighted === `control-${id}` ? { outline: "2px solid var(--accent)", outlineOffset: 4, scrollMargin: 100 } : undefined}
                 type="button"
                 disabled={isBusy}
                 onClick={() => onRun(id)}
                 className={`group relative flex flex-col justify-between rounded-xl border p-2.5 min-[720px]:p-3 text-left transition-all ${
                   active
                     ? "border-[#2D5A3C] bg-[#2D5A3C] text-white"
-                    : "border-neutral-200/90 bg-neutral-50/60 text-neutral-800 hover:border-[#2D5A3C]/40 hover:bg-white disabled:cursor-not-allowed disabled:opacity-45"
+                    : "border-[var(--line)]/90 bg-[var(--surface-soft)]/60 text-[var(--ink)] hover:border-[#2D5A3C]/40 hover:bg-[var(--surface)] disabled:cursor-not-allowed disabled:opacity-45"
                 }`}
               >
                 {/* Baris Atas: Ikon & Badge ON/OFF */}
@@ -69,7 +69,7 @@ export function ManualControls({ activeOutput, onRun, highlighted }: ManualContr
                     className={`flex h-6 w-6 min-[720px]:h-8 min-[720px]:w-8 items-center justify-center rounded-lg transition-colors ${
                       active
                         ? "bg-white/15 text-white"
-                        : "bg-white text-[#2D5A3C] ring-1 ring-neutral-200/70 group-hover:bg-[#2D5A3C]/10"
+                        : "bg-[var(--surface)] text-[var(--accent)] ring-1 ring-[var(--line)]/70 group-hover:bg-[#2D5A3C]/10"
                     }`}
                   >
                     <OutputIcon className="h-4 w-4" />
@@ -80,7 +80,7 @@ export function ManualControls({ activeOutput, onRun, highlighted }: ManualContr
                     className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold tracking-wide uppercase transition-colors ${
                       active
                         ? "bg-emerald-400/20 text-emerald-200 ring-1 ring-emerald-400/40"
-                        : "bg-neutral-200/70 text-neutral-500"
+                        : "bg-[var(--line)]/70 text-[var(--muted)]"
                     }`}
                   >
                     <i
@@ -97,14 +97,14 @@ export function ManualControls({ activeOutput, onRun, highlighted }: ManualContr
                   <div>
                     <strong
                       className={`block text-xs font-semibold leading-tight ${
-                        active ? "text-white" : "text-neutral-900"
+                        active ? "text-white" : "text-[var(--ink)]"
                       }`}
                     >
                       {label}
                     </strong>
                     <small
                       className={`mt-0.5 block text-[10px] font-medium ${
-                        active ? "text-emerald-100/80" : "text-neutral-500"
+                        active ? "text-emerald-100/80" : "text-[var(--muted)]"
                       }`}
                     >
                       Relay {pin}
@@ -115,7 +115,7 @@ export function ManualControls({ activeOutput, onRun, highlighted }: ManualContr
                     className={`hidden min-[720px]:block h-3.5 w-3.5 transition-colors ${
                       active
                         ? "text-emerald-300"
-                        : "text-neutral-300 group-hover:text-[#2D5A3C]"
+                        : "text-neutral-300 group-hover:text-[var(--accent)]"
                     }`}
                   />
                 </div>
@@ -126,8 +126,8 @@ export function ManualControls({ activeOutput, onRun, highlighted }: ManualContr
       </div>
 
       {/* Bagian 2: Main Solenoid Valves (Aliran Air Utama) */}
-      <div className="border-t border-neutral-100 bg-neutral-50/80 p-2.5 min-[720px]:p-3">
-        <span className="mb-2 block px-0.5 text-[10px] font-semibold tracking-wider text-neutral-400 uppercase">
+      <div className="border-t border-[var(--line)] bg-[var(--surface-soft)]/80 p-2.5 min-[720px]:p-3">
+        <span className="mb-2 block px-0.5 text-[10px] font-semibold tracking-wider text-[var(--muted)] uppercase">
           Katup Aliran Utama
         </span>
 
@@ -139,14 +139,14 @@ export function ManualControls({ activeOutput, onRun, highlighted }: ManualContr
               <button
                 key={id}
                 id={`control-${id}`}
-                style={highlighted === `control-${id}` ? { outline: "2px solid #2D5A3C", outlineOffset: 4, scrollMargin: 100 } : undefined}
+                style={highlighted === `control-${id}` ? { outline: "2px solid var(--accent)", outlineOffset: 4, scrollMargin: 100 } : undefined}
                 type="button"
                 disabled={isBusy}
                 onClick={() => onRun(id)}
                 className={`group flex items-center justify-between min-h-11 rounded-xl border px-2.5 py-2 min-[720px]:px-3 min-[720px]:py-2.5 text-left transition-all ${
                   active
                     ? "border-[#2D5A3C] bg-[#2D5A3C] text-white"
-                    : "border-neutral-200 bg-white text-neutral-800 hover:border-[#2D5A3C]/40 disabled:cursor-not-allowed disabled:opacity-45"
+                    : "border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] hover:border-[#2D5A3C]/40 disabled:cursor-not-allowed disabled:opacity-45"
                 }`}
               >
                 <div className="flex items-center gap-2.5">
@@ -154,7 +154,7 @@ export function ManualControls({ activeOutput, onRun, highlighted }: ManualContr
                     className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
                       active
                         ? "bg-white/15 text-white"
-                        : "bg-[#2D5A3C]/10 text-[#2D5A3C]"
+                        : "bg-[#2D5A3C]/10 text-[var(--accent)]"
                     }`}
                   >
                     <ValveIcon className="h-3.5 w-3.5" />
@@ -162,14 +162,14 @@ export function ManualControls({ activeOutput, onRun, highlighted }: ManualContr
                   <div>
                     <strong
                       className={`block text-[11px] font-semibold leading-none ${
-                        active ? "text-white" : "text-neutral-900"
+                        active ? "text-white" : "text-[var(--ink)]"
                       }`}
                     >
                       {label}
                     </strong>
                     <small
                       className={`mt-1 block text-[9px] font-medium ${
-                        active ? "text-emerald-100/80" : "text-neutral-500"
+                        active ? "text-emerald-100/80" : "text-[var(--muted)]"
                       }`}
                     >
                       Pin {pin}
@@ -182,7 +182,7 @@ export function ManualControls({ activeOutput, onRun, highlighted }: ManualContr
                   className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[9px] font-bold uppercase ${
                     active
                       ? "bg-white/20 text-white"
-                      : "bg-neutral-100 text-neutral-400"
+                      : "bg-[var(--surface-soft)] text-[var(--muted)]"
                   }`}
                 >
                   <i

@@ -53,3 +53,51 @@
   to { transform: scaleX(0); }
 }
 
+
+:root {
+  color-scheme: light;
+  --page: #f1f8f4;
+  --surface: #ffffff;
+  --surface-soft: #f4f7f4;
+  --line: #dfe6df;
+  --ink: #20362a;
+  --muted: #65746a;
+  --accent: #2d5a3c;
+  --positive-bg: #edf5ef;
+  --warning-bg: #fff6e6;
+  --warning-ink: #905511;
+  --art-brightness: 1;
+  --art-saturation: 1;
+}
+:root[data-period="day"] {
+  --page: #f5f7f5;
+}
+:root[data-period="evening"] {
+  --page: #f4ede3;
+  --surface: #fffcf7;
+  --surface-soft: #f3eee6;
+  --line: #e3dacc;
+  --ink: #3e382c;
+  --muted: #7b7062;
+  --accent: #4d6241;
+  --art-brightness: .95;
+  --art-saturation: .85;
+}
+:root[data-period="night"] {
+  color-scheme: dark;
+  --page: #121212;
+  --surface: #1e1e1e;
+  --surface-soft: #272727;
+  --line: #424242;
+  --ink: #e0e0e0;
+  --muted: #b3b3b3;
+  --accent: #a8c9af;
+  --positive-bg: #26392d;
+  --warning-bg: #403522;
+  --warning-ink: #edc58c;
+  --art-brightness: .55;
+  --art-saturation: .65;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body { transition: background-color 600ms, color 600ms; }
+}

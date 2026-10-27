@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="id" className={`${geist.variable} antialiased`}>
-      <body suppressHydrationWarning className="bg-[#F1F8F4] font-[family-name:var(--font-geist-sans)] text-[#29443A]">{children}</body>
+      <body suppressHydrationWarning className="bg-[var(--page)] font-[family-name:var(--font-geist-sans)] text-[var(--ink)]">{children}</body>
     </html>
   );
 }
