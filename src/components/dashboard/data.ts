@@ -2,11 +2,6 @@ import { Activity, Droplets, FlaskConical, Thermometer, Waves } from "lucide-rea
 
 export const telemetry = { ph: 6.12, tds: 822, temperature: 25.8, waterFull: true };
 
-export const chartData = [
-  { time: "00", tds: 776 }, { time: "04", tds: 792 }, { time: "08", tds: 806 },
-  { time: "12", tds: 788 }, { time: "16", tds: 816 }, { time: "20", tds: 804 }, { time: "24", tds: 822 },
-];
-
 export const metrics = [
   { label: "pH", value: telemetry.ph.toFixed(2), target: "Target 5,5–6,5", icon: Droplets },
   { label: "TDS", value: telemetry.tds, unit: "ppm", target: "Target 750–900", icon: Activity },

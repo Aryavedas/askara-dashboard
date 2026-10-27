@@ -1,24 +1,201 @@
-import { LogIn, LogOut, Power } from "lucide-react";
+import { Minus, Plus, Power, SlidersHorizontal } from "lucide-react";
 import { dosingOutputs } from "./data";
 
 type ManualControlsProps = {
+  highlighted?: string;
   activeOutput: string | null;
   onRun: (id: string) => void;
 };
 
-export function ManualControls({ activeOutput, onRun }: ManualControlsProps) {
+const mainValves = [
+  { id: "valve-in", label: "Isi Air", pin: "IN1", icon: Plus },
+  { id: "valve-out", label: "Kurangi Air", pin: "IN2", icon: Minus },
+];
+
+export function ManualControls({ activeOutput, onRun, highlighted }: ManualControlsProps) {
+  const isBusy = Boolean(activeOutput);
+
   return (
-    <article className="overflow-hidden rounded-[20px] border border-[#D8E2D5]/90 bg-white">
-      <div className="flex min-h-[58px] items-center justify-between gap-2.5 border-b border-[#DCE8D9] px-3.5 py-3"><div><h2 className="text-[13px] font-semibold tracking-[-0.015em]">Kontrol manual</h2><p className="mt-1 text-[9px] text-[#29443A]">Satu output aktif selama 2 detik</p></div><span className="rounded-lg bg-[#F6EDBF] px-2 py-[5px] text-[9px] font-bold text-[#6F5A03]">Simulasi</span></div>
-      <div className="grid grid-cols-2">
-        {dosingOutputs.map(({ id, label, pin, icon: OutputIcon }, index) => {
-          const active = activeOutput === id;
-          return <button key={id} disabled={Boolean(activeOutput)} className={`grid min-h-[68px] grid-cols-[30px_1fr_20px] items-center gap-2.5 border-b border-[#DCE8D9] bg-[#FFFDF7] px-[13px] py-2.5 text-left ${index % 2 === 0 ? "border-r" : ""} ${active ? "bg-[#E7F4DF]" : "disabled:cursor-not-allowed disabled:opacity-50"}`} onClick={() => onRun(id)}><i className="grid h-[30px] w-[30px] place-items-center rounded-[10px_10px_10px_3px] bg-[#E7F3EA] text-[#2F9988]"><OutputIcon className="h-4 w-4" /></i><span><strong className="block text-[10px]">{label}</strong><small className="mt-[3px] block text-[8px] text-[#29443A]">Relay {pin}</small></span><Power className={`h-[17px] w-[17px] ${active ? "text-[#4B8438]" : "text-[#A9C2AC]"}`} /></button>;
-        })}
+    <article className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xs">
+      {/* Header Panel */}
+      <div className="flex items-center justify-between border-b border-neutral-100 px-4 py-3">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#2D5A3C]/10 text-[#2D5A3C]">
+            <SlidersHorizontal className="h-4 w-4" />
+          </span>
+          <div>
+            <h2 className="text-xs font-semibold tracking-tight text-neutral-900">
+              Kontrol Manual Aktuator
+            </h2>
+            <p className="mt-0.5 text-[10px] text-neutral-500">
+              Trigger durasi 2 detik per kanal
+            </p>
+          </div>
+        </div>
       </div>
-      <div className="grid grid-cols-2 gap-2 bg-[#F3F7EA] p-[11px]">
-        <button disabled={Boolean(activeOutput)} className="flex min-h-10 items-center gap-2.5 rounded-lg border border-[#BBD1B5] bg-[#FFFDF2] px-[11px] py-[7px] text-left disabled:cursor-not-allowed disabled:opacity-50" onClick={() => onRun("valve-in")}><LogIn className="h-[17px] w-[17px] text-[#2F9988]" /><span className="block text-[9px] font-bold">Valve masuk<small className="mt-0.5 block text-[8px] font-medium text-[#29443A]">IN1</small></span></button>
-        <button disabled={Boolean(activeOutput)} className="flex min-h-10 items-center gap-2.5 rounded-lg border border-[#BBD1B5] bg-[#FFFDF2] px-[11px] py-[7px] text-left disabled:cursor-not-allowed disabled:opacity-50" onClick={() => onRun("valve-out")}><LogOut className="h-[17px] w-[17px] text-[#2F9988]" /><span className="block text-[9px] font-bold">Valve keluar<small className="mt-0.5 block text-[8px] font-medium text-[#29443A]">IN2</small></span></button>
+
+      {/* Bagian 1: Dosing Pumps (Pompa Nutrisi / pH) */}
+      <div className="p-3">
+        <div className="mb-2 flex items-center justify-between px-0.5">
+          <span className="text-[10px] font-semibold tracking-wider text-neutral-400 uppercase">
+            Pompa Dosing
+          </span>
+          <span className="text-[10px] font-medium text-neutral-400">
+            {activeOutput ? "Sedang memompa..." : "Siaga"}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          {dosingOutputs.map(({ id, label, pin, icon: OutputIcon }) => {
+            const active = activeOutput === id;
+
+            return (
+              <button
+                key={id}
+                id={`control-${id}`}
+                style={highlighted === `control-${id}` ? { outline: "2px solid #2D5A3C", outlineOffset: 4, scrollMargin: 100 } : undefined}
+                type="button"
+                disabled={isBusy}
+                onClick={() => onRun(id)}
+                className={`group relative flex flex-col justify-between rounded-xl border p-3 text-left transition-all ${
+                  active
+                    ? "border-[#2D5A3C] bg-[#2D5A3C] text-white shadow-sm"
+                    : "border-neutral-200/90 bg-neutral-50/60 text-neutral-800 hover:border-[#2D5A3C]/40 hover:bg-white disabled:cursor-not-allowed disabled:opacity-45"
+                }`}
+              >
+                {/* Baris Atas: Ikon & Badge ON/OFF */}
+                <div className="flex w-full items-center justify-between gap-2">
+                  <span
+                    className={`flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${
+                      active
+                        ? "bg-white/15 text-white"
+                        : "bg-white text-[#2D5A3C] shadow-2xs ring-1 ring-neutral-200/70 group-hover:bg-[#2D5A3C]/10"
+                    }`}
+                  >
+                    <OutputIcon className="h-4 w-4" />
+                  </span>
+
+                  {/* Indikator Sakelar ON / OFF */}
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold tracking-wide uppercase transition-colors ${
+                      active
+                        ? "bg-emerald-400/20 text-emerald-200 ring-1 ring-emerald-400/40"
+                        : "bg-neutral-200/70 text-neutral-500"
+                    }`}
+                  >
+                    <i
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        active ? "bg-emerald-300" : "bg-neutral-400"
+                      }`}
+                    />
+                    {active ? "ON" : "OFF"}
+                  </span>
+                </div>
+
+                {/* Baris Bawah: Nama Output & Pin Relay */}
+                <div className="mt-3 flex items-end justify-between">
+                  <div>
+                    <strong
+                      className={`block text-xs font-semibold leading-tight ${
+                        active ? "text-white" : "text-neutral-900"
+                      }`}
+                    >
+                      {label}
+                    </strong>
+                    <small
+                      className={`mt-0.5 block text-[10px] font-medium ${
+                        active ? "text-emerald-100/80" : "text-neutral-500"
+                      }`}
+                    >
+                      Relay {pin}
+                    </small>
+                  </div>
+
+                  <Power
+                    className={`h-3.5 w-3.5 transition-colors ${
+                      active
+                        ? "text-emerald-300"
+                        : "text-neutral-300 group-hover:text-[#2D5A3C]"
+                    }`}
+                  />
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Bagian 2: Main Solenoid Valves (Aliran Air Utama) */}
+      <div className="border-t border-neutral-100 bg-neutral-50/80 p-3">
+        <span className="mb-2 block px-0.5 text-[10px] font-semibold tracking-wider text-neutral-400 uppercase">
+          Katup Aliran Utama
+        </span>
+
+        <div className="grid grid-cols-2 gap-2">
+          {mainValves.map(({ id, label, pin, icon: ValveIcon }) => {
+            const active = activeOutput === id;
+
+            return (
+              <button
+                key={id}
+                id={`control-${id}`}
+                style={highlighted === `control-${id}` ? { outline: "2px solid #2D5A3C", outlineOffset: 4, scrollMargin: 100 } : undefined}
+                type="button"
+                disabled={isBusy}
+                onClick={() => onRun(id)}
+                className={`group flex items-center justify-between rounded-xl border px-3 py-2.5 text-left transition-all ${
+                  active
+                    ? "border-[#2D5A3C] bg-[#2D5A3C] text-white shadow-sm"
+                    : "border-neutral-200 bg-white text-neutral-800 hover:border-[#2D5A3C]/40 disabled:cursor-not-allowed disabled:opacity-45"
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <span
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+                      active
+                        ? "bg-white/15 text-white"
+                        : "bg-[#2D5A3C]/10 text-[#2D5A3C]"
+                    }`}
+                  >
+                    <ValveIcon className="h-3.5 w-3.5" />
+                  </span>
+                  <div>
+                    <strong
+                      className={`block text-[11px] font-semibold leading-none ${
+                        active ? "text-white" : "text-neutral-900"
+                      }`}
+                    >
+                      {label}
+                    </strong>
+                    <small
+                      className={`mt-1 block text-[9px] font-medium ${
+                        active ? "text-emerald-100/80" : "text-neutral-500"
+                      }`}
+                    >
+                      Pin {pin}
+                    </small>
+                  </div>
+                </div>
+
+                {/* Pill Status ON / OFF untuk Valve */}
+                <span
+                  className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                    active
+                      ? "bg-white/20 text-white"
+                      : "bg-neutral-100 text-neutral-400"
+                  }`}
+                >
+                  <i
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      active ? "bg-emerald-300" : "bg-neutral-300"
+                    }`}
+                  />
+                  {active ? "ON" : "OFF"}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
     </article>
   );

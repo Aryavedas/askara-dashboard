@@ -1,15 +1,46 @@
 "use client";
 
-import { useState } from "react";
-import { ActivityFeed } from "@/components/dashboard/activity-feed";
+import { useCallback, useEffect, useState } from "react";
 import { DashboardFooter } from "@/components/dashboard/dashboard-footer";
 import { DashboardHero } from "@/components/dashboard/dashboard-hero";
 import { DashboardMetrics } from "@/components/dashboard/dashboard-metrics";
-import { DesktopSidebar, MobileHeader, MobileNavigation } from "@/components/dashboard/dashboard-navigation";
+import { DesktopSidebar, MobileHeader, MobileNavigation, type DashboardTab } from "@/components/dashboard/dashboard-navigation";
+import { DevicesPanel } from "@/components/dashboard/devices-panel";
+import { TelemetryPanel } from "@/components/dashboard/telemetry-panel";
+import { useTelemetry } from "@/components/dashboard/use-telemetry";
 import { ManualControls } from "@/components/dashboard/manual-controls";
 import { TdsChart } from "@/components/dashboard/tds-chart";
 
+import { NavigationNote } from "@/components/dashboard/navigation-note";
+import type { SmartDestination } from "@/components/dashboard/smart-navigation";
+
 export default function HomePage() {
+  const [destination, setDestination] = useState<SmartDestination | null>(null);
+  const [noteId, setNoteId] = useState(0);
+  const dismissNote = useCallback(() => setDestination(null), []);
+  function smartNavigate(next: SmartDestination) {
+    setNoteId(previous => previous + 1);
+    setActiveTab(next.tab);
+    setDestination({ ...next });
+  }
+  useEffect(() => {
+    if (!destination) return;
+    const frame = requestAnimationFrame(() => {
+      const element = document.getElementById(destination.target);
+      element?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "center" });
+      element?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [destination]);
+  const [activeTab, setActiveTab] = useState<DashboardTab>("home");
+  const telemetry = useTelemetry();
+  function navigate(tab: DashboardTab) {
+    setDestination(null);
+    setActiveTab(tab);
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    });
+  }
   const [activeOutput, setActiveOutput] = useState<string | null>(null);
 
   function runOutput(id: string) {
@@ -20,19 +51,25 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-[#F1F8F4]">
-      <DesktopSidebar />
+      <DesktopSidebar activeTab={activeTab} onNavigate={navigate} />
       <MobileHeader />
+      {destination && <NavigationNote key={noteId} message={destination.message} onDismiss={dismissNote} />}
       <main className="mx-auto w-full max-w-[1200px] px-[14px] pt-[14px] pb-7 min-[720px]:px-[22px] min-[720px]:pt-6 min-[720px]:pb-[38px] lg:w-[calc(100%-200px)] lg:max-w-[1080px]">
+
         <DashboardHero />
-        <DashboardMetrics />
+        {activeTab === "devices" && <DevicesPanel {...telemetry} onNavigate={smartNavigate} highlighted={destination?.target} />}
+        {activeTab === "data" && <TelemetryPanel {...telemetry} onNavigate={smartNavigate} />}
+        {activeTab === "home" && <>
+        <DashboardMetrics reading={telemetry.reading} onNavigate={smartNavigate} />
         <section className="grid gap-2.5 min-[720px]:grid-cols-[minmax(0,1.618fr)_minmax(270px,1fr)]">
           <TdsChart />
-          <ManualControls activeOutput={activeOutput} onRun={runOutput} />
-          <ActivityFeed />
+          <ManualControls highlighted={destination?.target} activeOutput={activeOutput} onRun={runOutput} />
+          {/* <ActivityFeed /> */}
         </section>
+        </>}
       </main>
       <DashboardFooter />
-      <MobileNavigation />
+      <MobileNavigation activeTab={activeTab} onNavigate={navigate} />
     </div>
   );
 }

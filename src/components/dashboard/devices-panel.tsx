@@ -1,0 +1,39 @@
+import type { SmartNavigate } from "./smart-navigation";
+import type { Reading } from "./use-telemetry";
+
+function Hardware({ kind }: { kind: string }) {
+  return <svg viewBox="0 0 320 200" className="h-full w-full" role="img" aria-label={`Ilustrasi ${kind}`}>
+    <ellipse cx="160" cy="181" rx="85" ry="5" fill="#E5EAE6" />
+    {kind === "ESP32" ? <g>
+      <rect x="111" y="22" width="98" height="150" rx="10" fill="#25382E" />
+      {Array.from({ length: 12 }, (_, i) => <g key={i} fill="#B4B7AD"><rect x="100" y={35 + i * 10} width="11" height="4" rx="1" /><rect x="209" y={35 + i * 10} width="11" height="4" rx="1" /></g>)}
+      <rect x="125" y="36" width="70" height="65" rx="4" fill="#CFD4D0" /><path d="M133 48h46v9h-37v9h37v9h-37" stroke="#697B70" fill="none" strokeWidth="3" />
+      <rect x="135" y="115" width="48" height="28" rx="3" fill="#18241D" /><rect x="146" y="159" width="27" height="16" rx="3" fill="#B8C3BC" />
+    </g> : kind === "Pompa & Relay" ? <g>
+      <rect x="42" y="75" width="148" height="76" rx="6" fill="#254D37" />
+      {[0, 1, 2, 3].map(i => <g key={i}><rect x={51 + i * 33} y="86" width="27" height="42" rx="3" fill="#297DB8" /><rect x={54 + i * 33} y="134" width="20" height="10" fill="#B7C8A1" /></g>)}
+      <path d="M191 107h29v-40h48v20" stroke="#6D9481" strokeWidth="5" fill="none" /><rect x="227" y="96" width="45" height="51" rx="8" fill="#333D37" /><circle cx="249" cy="116" r="23" fill="#E1E7E3" stroke="#97ADA0" strokeWidth="3" /><circle cx="249" cy="116" r="12" fill="none" stroke="#72917C" strokeWidth="5" />
+    </g> : <g>
+      <path d="M104 85C85 33 205 21 211 71v40" fill="none" stroke="#2B3D32" strokeWidth="5" />
+      {kind === "DS18B20" ? <><rect x="193" y="100" width="32" height="69" rx="15" fill="#C4CECA" /><path d="M202 110v47" stroke="white" strokeWidth="3" /><rect x="193" y="91" width="32" height="22" rx="4" fill="#35483D" /></> : <><rect x="192" y="99" width="34" height="57" rx="6" fill={kind === "pH" ? "#376C7F" : "#35483D"} /><path d="M202 152v18m14-18v18" stroke="#B6C9BC" strokeWidth="5" /></>}
+      <rect x="54" y="85" width="92" height="65" rx="5" fill="#285E49" /><circle cx="126" cy="100" r="6" fill="#DBD4B3" /><rect x="71" y="102" width="31" height="25" rx="3" fill="#203B2D" /><path d="M64 140h70M63 94h38" stroke="#93AF99" strokeWidth="2" />
+    </g>}
+  </svg>;
+}
+
+export function DevicesPanel({ reading, connected, simulated, onNavigate, highlighted }: { highlighted?: string; onNavigate: SmartNavigate; simulated: boolean; reading: Reading | null; connected: boolean }) {
+  const devices = [
+    { key: "esp32", name: "ESP32", description: "Pengendali utama", pin: "I²C · GPIO21 / 22", metric: simulated ? "Simulasi" : connected ? "Data diterima" : "Belum terhubung" },
+    { key: "tds", name: "TDS", description: "Sensor kepekatan nutrisi", pin: "ADS1115 · A1", metric: reading ? `${reading.tds} ppm` : "— ppm" },
+    { key: "ph", name: "pH", description: "Sensor keasaman air", pin: "ADS1115 · belum dipetakan", metric: reading ? `${reading.ph.toFixed(2)} pH` : "— pH" },
+    { key: "temperature", name: "DS18B20", description: "Sensor suhu air", pin: "GPIO4 · D4", metric: reading ? `${reading.temperature.toFixed(1)} °C` : "— °C" },
+    { key: "relay", name: "Pompa & Relay", description: "Empat kanal pompa dosis", pin: "Relay · IN5–IN8", metric: "A · B · pH Up · pH Down" },
+  ];
+  return <section aria-label="Perangkat sistem" className="grid grid-cols-2 gap-2.5 lg:grid-cols-3">{devices.map(device => <button type="button" id={`device-${device.key}`} key={device.name} onClick={() => onNavigate(device.key === "relay" ? { tab: "home", target: "control-a", message: "Pilih pompa yang ingin kamu atur: A, B, pH Up, atau pH Down." } : { tab: "data", target: device.key === "esp32" ? "telemetry-status" : `data-${device.key}`, message: device.key === "esp32" ? "Status ESP32 dan waktu pembaruan terakhir ada di sini." : `Ini riwayat ${device.name}. Area hijau di grafik menunjukkan rentang acuannya.` })} style={highlighted === `device-${device.key}` ? { outline: "2px solid #2D5A3C", outlineOffset: 4 } : undefined} className="text-left transition-colors hover:border-[#2D5A3C] focus-visible:outline-[#2D5A3C] overflow-hidden rounded-2xl border border-neutral-200 bg-white">
+    <div className="relative h-48 bg-neutral-50/70 sm:h-52">
+      <div className="absolute inset-x-2.5 top-2.5 flex flex-col items-start gap-1 text-[9px] sm:flex-row sm:items-center sm:justify-between"><span className="rounded-full border border-neutral-200 bg-white px-2 py-1 text-neutral-600">{device.name === "Pompa & Relay" ? "Status belum tersedia" : simulated ? "Simulasi" : connected ? "Data diterima" : "Menunggu ESP32"}</span><span className="font-mono text-neutral-500">{device.pin}</span></div>
+      <div className="absolute inset-x-0 top-12 bottom-9"><Hardware kind={device.name} /></div>
+      <span className="absolute bottom-2.5 left-2.5 right-2.5 rounded-lg border border-neutral-200 bg-white px-2 py-1 text-[10px] font-semibold text-[#2D5A3C]">{device.metric}</span>
+    </div><div className="border-t border-neutral-200 px-3 py-2.5"><h2 className="text-sm font-semibold text-neutral-900">{device.name}</h2><p className="mt-1 text-xs text-neutral-500">{device.description}</p><span className="mt-2 block text-[10px] font-medium text-[#2D5A3C]">{device.key === "relay" ? "Lihat kontrol" : "Lihat data sensor"} →</span></div>
+  </button>)}</section>;
+}
