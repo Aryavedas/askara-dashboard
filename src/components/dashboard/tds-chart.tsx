@@ -38,19 +38,19 @@ export function TdsChart() {
   const estimatedEc = (selected.tds / 500).toFixed(2);
 
   return (
-    <article className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xs">
+    <article className="overflow-hidden rounded-2xl border border-neutral-200 bg-white ">
       {/* 1. Header & Ringkasan Statistik */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-100 px-4 py-3.5 min-[720px]:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 px-3 py-2.5 min-[720px]:py-3.5 min-[720px]:px-5">
         <div className="flex items-center gap-2.5">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#2D5A3C]/10 text-[#2D5A3C]">
             <Activity className="h-4 w-4" />
           </span>
           <div>
             <h2 className="text-xs font-semibold tracking-tight text-neutral-900">
-              Tren Kepekatan Nutrisi (TDS)
+              Riwayat TDS
             </h2>
             <p className="mt-0.5 text-[10px] text-neutral-500">
-              Pemantauan 24 jam · Target ideal {IDEAL_MIN}–{IDEAL_MAX} ppm
+              Target {IDEAL_MIN}–{IDEAL_MAX} ppm
             </p>
           </div>
         </div>
@@ -71,8 +71,8 @@ export function TdsChart() {
       </div>
 
       {/* 2. Area Grafik dengan Garis Referensi & Zona Ideal */}
-      <div className="p-4 min-[720px]:px-5">
-        <div className="relative flex h-[196px] gap-2 pt-5">
+      <div className="p-3 min-[720px]:p-4 min-[720px]:px-5">
+        <div className="relative flex h-[144px] min-[720px]:h-[196px] gap-2 pt-2 min-[720px]:pt-5">
           {/* Sumbu Y (Label Kiri) */}
           <div className="flex flex-col justify-between pb-6 text-right text-[9px] font-medium text-neutral-400 select-none">
             <span>900</span>
@@ -120,7 +120,7 @@ export function TdsChart() {
                   <span
                     className={`mb-1.5 rounded px-1 py-0.5 text-[10px] font-bold transition-all ${
                       isSelected
-                        ? "bg-[#2D5A3C] text-white shadow-2xs"
+                        ? "bg-[#2D5A3C] text-white "
                         : "text-neutral-500 group-hover:text-neutral-900"
                     }`}
                   >
@@ -162,9 +162,9 @@ export function TdsChart() {
         </div>
 
         {/* 3. Panel Inspeksi Terintegrasi (Menggantikan Modal Popup yang Mengganggu) */}
-        <div className="mt-3 flex flex-col justify-between gap-3 rounded-xl border border-neutral-200/80 bg-neutral-50/70 p-3 min-[560px]:flex-row min-[560px]:items-center">
+        <div className="mt-2 min-[720px]:mt-3 flex flex-col justify-between gap-2 rounded-xl border border-neutral-200/80 bg-neutral-50/70 p-3 min-[560px]:flex-row min-[560px]:items-center">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-lg bg-white text-[#2D5A3C] shadow-2xs ring-1 ring-neutral-200/80">
+            <div className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-lg bg-white text-[#2D5A3C]  ring-1 ring-neutral-200/80">
               <span className="text-[8px] font-semibold text-neutral-400 uppercase">
                 Jam
               </span>

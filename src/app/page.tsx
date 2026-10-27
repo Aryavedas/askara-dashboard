@@ -50,19 +50,19 @@ export default function HomePage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F1F8F4]">
+    <div className="relative isolate min-h-screen bg-[#F1F8F4] pb-[calc(11.5rem+env(safe-area-inset-bottom))] lg:pb-0">
       <DesktopSidebar activeTab={activeTab} onNavigate={navigate} />
       <MobileHeader />
       {destination && <NavigationNote key={noteId} message={destination.message} onDismiss={dismissNote} />}
-      <main className="mx-auto w-full max-w-[1200px] px-[14px] pt-[14px] pb-7 min-[720px]:px-[22px] min-[720px]:pt-6 min-[720px]:pb-[38px] lg:w-[calc(100%-200px)] lg:max-w-[1080px]">
+      <main className="mx-auto w-full max-w-[1200px] px-2.5 pt-2.5 pb-3 min-[720px]:px-[22px] min-[720px]:pt-6 min-[720px]:pb-[38px] lg:w-[calc(100%-200px)] lg:max-w-[1080px]">
 
         <DashboardHero />
         {activeTab === "devices" && <DevicesPanel {...telemetry} onNavigate={smartNavigate} highlighted={destination?.target} />}
         {activeTab === "data" && <TelemetryPanel {...telemetry} onNavigate={smartNavigate} />}
         {activeTab === "home" && <>
         <DashboardMetrics reading={telemetry.reading} onNavigate={smartNavigate} />
-        <section className="grid gap-2.5 min-[720px]:grid-cols-[minmax(0,1.618fr)_minmax(270px,1fr)]">
-          <TdsChart />
+        <section className="grid gap-2 min-[720px]:gap-2.5 min-[720px]:grid-cols-[minmax(0,1.618fr)_minmax(270px,1fr)]">
+          {/* <TdsChart /> */}
           <ManualControls highlighted={destination?.target} activeOutput={activeOutput} onRun={runOutput} />
           {/* <ActivityFeed /> */}
         </section>

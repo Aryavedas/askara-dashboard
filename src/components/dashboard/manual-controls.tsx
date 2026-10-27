@@ -16,26 +16,26 @@ export function ManualControls({ activeOutput, onRun, highlighted }: ManualContr
   const isBusy = Boolean(activeOutput);
 
   return (
-    <article className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xs">
+    <article className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
       {/* Header Panel */}
-      <div className="flex items-center justify-between border-b border-neutral-100 px-4 py-3">
+      <div className="flex items-center justify-between border-b border-neutral-100 px-3 py-2.5 min-[720px]:px-4 min-[720px]:py-3">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#2D5A3C]/10 text-[#2D5A3C]">
+          <span className="flex h-6 w-6 min-[720px]:h-8 min-[720px]:w-8 items-center justify-center rounded-lg bg-[#2D5A3C]/10 text-[#2D5A3C]">
             <SlidersHorizontal className="h-4 w-4" />
           </span>
           <div>
             <h2 className="text-xs font-semibold tracking-tight text-neutral-900">
-              Kontrol Manual Aktuator
+              Kontrol manual
             </h2>
             <p className="mt-0.5 text-[10px] text-neutral-500">
-              Trigger durasi 2 detik per kanal
+              Jalankan 2 detik per kanal
             </p>
           </div>
         </div>
       </div>
 
       {/* Bagian 1: Dosing Pumps (Pompa Nutrisi / pH) */}
-      <div className="p-3">
+      <div className="p-2.5 min-[720px]:p-3">
         <div className="mb-2 flex items-center justify-between px-0.5">
           <span className="text-[10px] font-semibold tracking-wider text-neutral-400 uppercase">
             Pompa Dosing
@@ -57,19 +57,19 @@ export function ManualControls({ activeOutput, onRun, highlighted }: ManualContr
                 type="button"
                 disabled={isBusy}
                 onClick={() => onRun(id)}
-                className={`group relative flex flex-col justify-between rounded-xl border p-3 text-left transition-all ${
+                className={`group relative flex flex-col justify-between rounded-xl border p-2.5 min-[720px]:p-3 text-left transition-all ${
                   active
-                    ? "border-[#2D5A3C] bg-[#2D5A3C] text-white shadow-sm"
+                    ? "border-[#2D5A3C] bg-[#2D5A3C] text-white"
                     : "border-neutral-200/90 bg-neutral-50/60 text-neutral-800 hover:border-[#2D5A3C]/40 hover:bg-white disabled:cursor-not-allowed disabled:opacity-45"
                 }`}
               >
                 {/* Baris Atas: Ikon & Badge ON/OFF */}
                 <div className="flex w-full items-center justify-between gap-2">
                   <span
-                    className={`flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${
+                    className={`flex h-6 w-6 min-[720px]:h-8 min-[720px]:w-8 items-center justify-center rounded-lg transition-colors ${
                       active
                         ? "bg-white/15 text-white"
-                        : "bg-white text-[#2D5A3C] shadow-2xs ring-1 ring-neutral-200/70 group-hover:bg-[#2D5A3C]/10"
+                        : "bg-white text-[#2D5A3C] ring-1 ring-neutral-200/70 group-hover:bg-[#2D5A3C]/10"
                     }`}
                   >
                     <OutputIcon className="h-4 w-4" />
@@ -93,7 +93,7 @@ export function ManualControls({ activeOutput, onRun, highlighted }: ManualContr
                 </div>
 
                 {/* Baris Bawah: Nama Output & Pin Relay */}
-                <div className="mt-3 flex items-end justify-between">
+                <div className="mt-1.5 min-[720px]:mt-3 flex items-end justify-between">
                   <div>
                     <strong
                       className={`block text-xs font-semibold leading-tight ${
@@ -112,7 +112,7 @@ export function ManualControls({ activeOutput, onRun, highlighted }: ManualContr
                   </div>
 
                   <Power
-                    className={`h-3.5 w-3.5 transition-colors ${
+                    className={`hidden min-[720px]:block h-3.5 w-3.5 transition-colors ${
                       active
                         ? "text-emerald-300"
                         : "text-neutral-300 group-hover:text-[#2D5A3C]"
@@ -126,7 +126,7 @@ export function ManualControls({ activeOutput, onRun, highlighted }: ManualContr
       </div>
 
       {/* Bagian 2: Main Solenoid Valves (Aliran Air Utama) */}
-      <div className="border-t border-neutral-100 bg-neutral-50/80 p-3">
+      <div className="border-t border-neutral-100 bg-neutral-50/80 p-2.5 min-[720px]:p-3">
         <span className="mb-2 block px-0.5 text-[10px] font-semibold tracking-wider text-neutral-400 uppercase">
           Katup Aliran Utama
         </span>
@@ -143,9 +143,9 @@ export function ManualControls({ activeOutput, onRun, highlighted }: ManualContr
                 type="button"
                 disabled={isBusy}
                 onClick={() => onRun(id)}
-                className={`group flex items-center justify-between rounded-xl border px-3 py-2.5 text-left transition-all ${
+                className={`group flex items-center justify-between min-h-11 rounded-xl border px-2.5 py-2 min-[720px]:px-3 min-[720px]:py-2.5 text-left transition-all ${
                   active
-                    ? "border-[#2D5A3C] bg-[#2D5A3C] text-white shadow-sm"
+                    ? "border-[#2D5A3C] bg-[#2D5A3C] text-white"
                     : "border-neutral-200 bg-white text-neutral-800 hover:border-[#2D5A3C]/40 disabled:cursor-not-allowed disabled:opacity-45"
                 }`}
               >
