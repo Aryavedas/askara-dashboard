@@ -24,9 +24,9 @@ function Hardware({ kind }: { kind: string }) {
 export function DevicesPanel({ reading, connected, simulated, onNavigate, highlighted }: { highlighted?: string; onNavigate: SmartNavigate; simulated: boolean; reading: Reading | null; connected: boolean }) {
   const devices = [
     { key: "esp32", name: "ESP32", description: "Pengendali utama", pin: "I²C · GPIO21 / 22", metric: simulated ? "Simulasi" : connected ? "Data diterima" : "Belum terhubung" },
-    { key: "tds", name: "TDS", description: "Sensor kepekatan nutrisi", pin: "ADS1115 · A1", metric: reading ? `${reading.tds} ppm` : "— ppm" },
-    { key: "ph", name: "pH", description: "Sensor keasaman air", pin: "ADS1115 · belum dipetakan", metric: reading ? `${reading.ph.toFixed(2)} pH` : "— pH" },
-    { key: "temperature", name: "DS18B20", description: "Sensor suhu air", pin: "GPIO4 · D4", metric: reading ? `${reading.temperature.toFixed(1)} °C` : "— °C" },
+    { key: "tds", name: "TDS", description: "Sensor kepekatan nutrisi", pin: "ADS1115 · A1", metric: reading?.tds !== undefined ? `${reading.tds.toFixed(0)} ppm` : "— ppm" },
+    { key: "ph", name: "pH", description: "Sensor keasaman air", pin: "ADS1115 · A0", metric: reading?.ph !== undefined ? `${reading.ph.toFixed(2)} pH` : reading ? "Belum kalibrasi" : "— pH" },
+    { key: "temperature", name: "DS18B20", description: "Sensor suhu air", pin: "GPIO4 · D4", metric: reading?.temperature !== undefined ? `${reading.temperature.toFixed(1)} °C` : "— °C" },
     { key: "relay", name: "Pompa & Relay", description: "Empat kanal pompa dosis", pin: "Relay · IN5–IN8", metric: "A · B · pH Up · pH Down" },
   ];
   return <section aria-label="Perangkat sistem" className="grid grid-cols-2 gap-2 min-[720px]:gap-2.5 lg:grid-cols-3">{devices.map(device => <button type="button" id={`device-${device.key}`} key={device.name} onClick={() => onNavigate(device.key === "relay" ? { tab: "home", target: "control-a", message: "Pilih pompa yang ingin kamu atur: A, B, pH Up, atau pH Down." } : { tab: "data", target: device.key === "esp32" ? "telemetry-status" : `data-${device.key}`, message: device.key === "esp32" ? "Status ESP32 dan waktu pembaruan terakhir ada di sini." : `Ini riwayat ${device.name}. Area hijau di grafik menunjukkan rentang acuannya.` })} style={highlighted === `device-${device.key}` ? { outline: "2px solid var(--accent)", outlineOffset: 4 } : undefined} className="text-left transition-colors hover:border-[#2D5A3C] focus-visible:outline-[var(--accent)] overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)]">

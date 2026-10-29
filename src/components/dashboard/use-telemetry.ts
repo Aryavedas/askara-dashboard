@@ -1,56 +1,64 @@
 "use client";
 import { useEffect, useState } from "react";
-export type Reading = { ph: number; tds: number; temperature: number; waterFull: boolean; timestamp: string };
-const simulated = process.env.NEXT_PUBLIC_TELEMETRY_MODE !== "real";
-function sample(index: number, timestamp: number): Reading {
-  return {
-    ph: Number((6.1 + Math.sin(index / 4) * 0.5).toFixed(2)),
-    tds: Math.round(820 + Math.sin(index / 5) * 105),
-    temperature: Number((26 + Math.sin(index / 7) * 2).toFixed(1)),
-    waterFull: index % 40 < 32,
-    timestamp: new Date(timestamp).toISOString(),
-  };
-}
+import { supabase } from "./supabase";
+import { parseSupabaseReading, type Reading } from "./telemetry-reading";
+import { mergeHistory, todayStart } from "./telemetry-history";
+export type { Reading } from "./telemetry-reading";
+
 export function useTelemetry() {
   const [reading, setReading] = useState<Reading | null>(null);
   const [history, setHistory] = useState<Reading[]>([]);
   const [connected, setConnected] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    if (simulated) {
-      let index = 29;
-      const initial = window.setTimeout(() => {
-        const now = Date.now();
-        const points = Array.from({ length: 30 }, (_, i) => sample(i, now - (29 - i) * 2000));
-        setReading(points[29]);
-        setHistory(points);
-        setConnected(true);
-      }, 0);
-      const interval = window.setInterval(() => {
-        const next = sample(++index, Date.now());
-        setReading(next);
-        setHistory(previous => [...previous.slice(-29), next]);
-      }, 2000);
-      return () => { clearTimeout(initial); clearInterval(interval); };
+    let stopped = false;
+    let realtimeConnected = false;
+    let lastTimestamp = 0;
+    const updateConnection = () => setConnected(realtimeConnected && Date.now() - lastTimestamp >= -10000 && Date.now() - lastTimestamp < 20000);
+    function receive(row: Record<string, unknown>) {
+      if (stopped) return;
+      const next = parseSupabaseReading(row);
+      if (!next || Date.parse(next.timestamp) < lastTimestamp) return;
+      lastTimestamp = Date.parse(next.timestamp);
+      setReading(next);
+      setHistory(previous => mergeHistory([...previous, next], todayStart()));
+      updateConnection();
     }
-    const controller = new AbortController();
-    let timer: ReturnType<typeof setTimeout>;
-    async function poll() {
+    async function load() {
       try {
-        const response = await fetch("/api/telemetry", { cache: "no-store", signal: controller.signal });
-        if (!response.ok) throw new Error("Unavailable");
-        const data: Reading = await response.json();
-        if (![data.ph, data.tds, data.temperature].every(Number.isFinite) || !Number.isFinite(Date.parse(data.timestamp))) throw new Error("Invalid reading");
-        setReading(data);
-        setConnected(Math.abs(Date.now() - Date.parse(data.timestamp)) < 15000);
-        setHistory((previous) => previous.at(-1)?.timestamp === data.timestamp ? previous : [...previous.slice(-29), data]);
+        const latest = await supabase.from("device_telemetry").select("*").eq("device_id", "esp32-01").maybeSingle();
+        if (latest.error) throw latest.error;
+        if (latest.data) receive(latest.data);
+        const start = todayStart();
+        const points: Reading[] = [];
+        for (let offset = 0; offset < 1500; offset += 500) {
+          const result = await supabase.from("sensor_readings").select("*").eq("device_id", "esp32-01").gte("recorded_at", new Date(start).toISOString()).lt("recorded_at", new Date(start + 86400000).toISOString()).order("recorded_at").range(offset, offset + 499);
+          if (result.error) throw result.error;
+          for (const row of result.data) {
+            const point = parseSupabaseReading(row);
+            if (point) points.push(point);
+          }
+          if (stopped) return;
+          if (result.data.length < 500) break;
+        }
+        if (!stopped) {
+          setHistory(previous => mergeHistory([...points, ...previous], start));
+          setError(null);
+        }
       } catch {
-        if (!controller.signal.aborted) setConnected(false);
-      } finally {
-        if (!controller.signal.aborted) timer = setTimeout(poll, 2000);
+        if (!stopped) setError("Riwayat Supabase belum dapat dimuat. Periksa koneksi dan konfigurasi database.");
       }
     }
-    void poll();
-    return () => { controller.abort(); clearTimeout(timer); };
+    const channel = supabase.channel("aksara-sensors")
+      .on("postgres_changes", { event: "*", schema: "public", table: "device_telemetry", filter: "device_id=eq.esp32-01" }, payload => receive(payload.new))
+      .subscribe(status => {
+        if (stopped) return;
+        realtimeConnected = status === "SUBSCRIBED";
+        updateConnection();
+        if (realtimeConnected) void load();
+      });
+    const timer = window.setInterval(updateConnection, 1000);
+    return () => { stopped = true; clearInterval(timer); void supabase.removeChannel(channel); };
   }, []);
-  return { reading, history, connected, simulated };
+  return { reading, history, connected, error, simulated: false };
 }

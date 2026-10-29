@@ -14,7 +14,7 @@ export function DashboardMetrics({ reading, onNavigate }: { reading: Reading | n
   return <section className="mb-2 grid grid-cols-2 gap-2 min-[720px]:mb-3 min-[720px]:gap-2.5 min-[720px]:grid-cols-4" aria-label="Data sensor utama">
     {sensors.map(({ key, label, unit, digits, min, max, target, icon: Icon }) => {
       const value = reading?.[key];
-      const status = value === undefined ? "—" : value < min ? "Rendah" : value > max ? "Tinggi" : "Normal";
+      const status = value === undefined ? key === "ph" && reading ? "Belum kalibrasi" : "—" : key === "tds" && reading?.tdsCalibrated === false ? "Sementara" : value < min ? "Rendah" : value > max ? "Tinggi" : "Normal";
       return <button key={key} type="button" className={cardClass} onClick={() => onNavigate({ tab: "data", target: `data-${key}`, message: `Ini riwayat ${label}. Buka kontrol di bawah grafik jika perlu penyesuaian.` })}>
         <div className="flex w-full items-center justify-between gap-2"><span className="text-[11px] min-[720px]:text-xs font-medium text-[var(--muted)]">{label}</span><Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--accent)]" /></div>
         <RollingValue value={value} digits={digits} unit={unit} />
@@ -23,8 +23,8 @@ export function DashboardMetrics({ reading, onNavigate }: { reading: Reading | n
     })}
     <button type="button" className={cardClass} onClick={() => onNavigate(sensorDestination("water"))}>
       <div className="flex w-full items-center justify-between gap-2"><span className="text-[11px] min-[720px]:text-xs font-medium text-[var(--muted)]">Level Air</span><Waves aria-hidden="true" className="h-4 w-4 text-[var(--accent)]" /></div>
-      <strong key={String(reading?.waterFull)} className="mt-2 min-[720px]:mt-4 flex min-h-9 min-[720px]:min-h-10 items-center text-xl min-[720px]:text-[25px] leading-tight font-semibold tracking-tight text-[var(--ink)] animate-[note-enter_200ms_ease-out] motion-reduce:animate-none">{reading ? reading.waterFull ? "Penuh" : "Perlu diisi" : "—"}</strong>
-      <span className="mt-1 flex h-4 items-center gap-1.5 text-[9px] min-[720px]:text-[10px] text-[var(--muted)]"><span className={`h-1.5 w-1.5 rounded-full ${reading ? reading.waterFull ? "bg-[#2D5A3C]" : "bg-amber-500" : "bg-neutral-300"}`} />{reading ? "Pelampung" : "Menunggu data"}</span>
+      <strong key={String(reading?.waterFull)} className="mt-2 min-[720px]:mt-4 flex min-h-9 min-[720px]:min-h-10 items-center text-xl min-[720px]:text-[25px] leading-tight font-semibold tracking-tight text-[var(--ink)] animate-[note-enter_200ms_ease-out] motion-reduce:animate-none">{reading?.waterFull === undefined ? "—" : reading.waterFull ? "Penuh" : "Perlu diisi"}</strong>
+      <span className="mt-1 flex h-4 items-center gap-1.5 text-[9px] min-[720px]:text-[10px] text-[var(--muted)]"><span className={`h-1.5 w-1.5 rounded-full ${reading?.waterFull === undefined ? "bg-neutral-300" : reading.waterFull ? "bg-[#2D5A3C]" : "bg-amber-500"}`} />{reading?.waterFull === undefined ? "Menunggu pelampung" : "Pelampung"}</span>
       <div className="mt-2 min-[720px]:mt-4 flex w-full items-center justify-between border-t border-[var(--line)] pt-2 min-[720px]:pt-2.5 text-[9px] min-[720px]:text-[10px] text-[var(--accent)]"><span>Kontrol air</span><ArrowUpRight aria-hidden="true" className="h-3 w-3" /></div>
     </button>
   </section>;

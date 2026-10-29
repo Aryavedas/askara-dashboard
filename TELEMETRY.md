@@ -1,20 +1,15 @@
-# Telemetri ESP32
+# Telemetri Aksara
 
-Dashboard memeriksa `/api/telemetry` setiap 2 detik tanpa reload.
-Atur `TELEMETRY_SOURCE_URL` pada `.env.local` ke endpoint HTTP backend/ESP32 yang dapat dijangkau server Next.js. Restart Next.js setelah perubahan konfigurasi.
+Alur: ESP32 → HTTPS `https://demadaya.vercel.app/api/ingest` → Supabase → dashboard Realtime.
 
-Respons sumber harus berupa JSON:
+`device_telemetry` menyimpan data terbaru. Trigger mengarsipkan sampel pertama setiap menit ke `sensor_readings`. Tabel dibatasi untuk `esp32-01`; RLS mengizinkan baca publik, sedangkan penulisan hanya melalui backend Vercel yang memeriksa token perangkat. Tidak ada secret key Supabase di browser atau firmware.
 
-```json
-{
-  "ph": 6.12,
-  "tds": 822,
-  "temperature": 25.8,
-  "waterFull": true,
-  "timestamp": "2026-10-27T06:00:00.000Z"
-}
-```
+Server memakai `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, dan `DEVICE_INGEST_TOKEN` dari environment. Token perangkat yang sama ada pada header lokal `device_token.h` di sketch Arduino. `.env.local`, `secrets.h`, dan `device_token.h` tidak boleh masuk Git. Secret key yang pernah dibagikan harus dinonaktifkan pada Supabase API Keys; integrasi ini tidak menggunakan key tersebut.
 
-`timestamp` adalah waktu pengukuran ISO 8601 dengan zona waktu. Data berusia lebih dari 15 detik ditandai terputus. Data terakhir dipertahankan ketika koneksi gagal. Riwayat berisi maksimal 30 pembacaan unik selama halaman terbuka, tidak disimpan permanen. Data awal tidak direkayasa.
+Payload ESP32 memuat `timestamp` Unix milidetik, `ph`, `tds`, `temperature`, `phCalibrated`, `tdsCalibrated`, dan opsional `waterFull`. Nilai yang tidak tersedia dikirim kosong; pH tanpa kalibrasi tidak dianggap nol. Pelampung belum dipetakan. Request melebihi 2 KB, token salah, nilai di luar batas, atau sampel lebih tua 5 menit ditolak.
 
-Rentang pada tab Data adalah acuan awal, perlu disesuaikan untuk tanaman dan kalibrasi TDS. Status relay belum tersedia dari sumber ini; ilustrasi relay tidak mengklaim pompa menyala.
+Dashboard memuat arsip hari ini (WIB), termasuk setelah refresh, dan mengelompokkan TDS dalam enam periode 4 jam. Data terakhir berumur 20 detik diberi status tidak terbaru. Grafik tab Data memakai 30 sampel menit terakhir. Pengarsipan hanya dimulai saat data benar-benar diterima; tidak ada data historis buatan.
+
+Kalibrasi Preferences ESP32 tetap tersedia. Semua relay OFF dalam sketch pengujian; tombol web masih simulasi. Pengiriman jaringan memiliki timeout sehingga sampling dapat tertunda ketika request gagal. Retensi otomatis dan ekspor CSV belum diterapkan.
+
+Skema database ada di `supabase/migrations/202610290001_sensor_monitoring.sql` dan sudah diterapkan ke proyek Supabase. Skrip dan panduan setup sementara sudah dihapus.

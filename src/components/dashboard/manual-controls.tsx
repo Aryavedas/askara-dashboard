@@ -18,9 +18,9 @@ export function ManualControls({ activeOutput, onRun, highlighted }: ManualContr
   return (
     <article className="overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)]">
       {/* Header Panel */}
-      <div className="flex items-center justify-between border-b border-[var(--line)] px-3 py-2.5 min-[720px]:px-4 min-[720px]:py-3">
+      <div className="flex items-center justify-between border-b border-[var(--line)] bg-[var(--positive-bg)]/55 px-3 py-2.5 min-[720px]:px-4 min-[720px]:py-3">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-6 w-6 min-[720px]:h-8 min-[720px]:w-8 items-center justify-center rounded-lg bg-[#2D5A3C]/10 text-[var(--accent)]">
+          <span className="flex h-6 w-6 min-[720px]:h-8 min-[720px]:w-8 items-center justify-center rounded-lg bg-[var(--control-dose-hover)] text-[var(--accent)]">
             <SlidersHorizontal className="h-4 w-4" />
           </span>
           <div>
@@ -28,14 +28,14 @@ export function ManualControls({ activeOutput, onRun, highlighted }: ManualContr
               Kontrol manual
             </h2>
             <p className="mt-0.5 text-[10px] text-[var(--muted)]">
-              Jalankan 2 detik per kanal
+              Simulasi 2 detik · belum mengendalikan perangkat
             </p>
           </div>
         </div>
       </div>
 
       {/* Bagian 1: Dosing Pumps (Pompa Nutrisi / pH) */}
-      <div className="p-2.5 min-[720px]:p-3">
+      <div className="bg-[var(--control-dose-bg)]/55 p-2.5 min-[720px]:p-3">
         <div className="mb-2 flex items-center justify-between px-0.5">
           <span className="text-[10px] font-semibold tracking-wider text-[var(--muted)] uppercase">
             Pompa Dosing
@@ -60,7 +60,7 @@ export function ManualControls({ activeOutput, onRun, highlighted }: ManualContr
                 className={`group relative flex flex-col justify-between rounded-xl border p-2.5 min-[720px]:p-3 text-left transition-all ${
                   active
                     ? "border-[#2D5A3C] bg-[#2D5A3C] text-white"
-                    : "border-[var(--line)]/90 bg-[var(--surface-soft)]/60 text-[var(--ink)] hover:border-[#2D5A3C]/40 hover:bg-[var(--surface)] disabled:cursor-not-allowed disabled:opacity-45"
+                    : "border-[var(--line)]/90 bg-[var(--control-dose-bg)] text-[var(--ink)] hover:border-[#2D5A3C]/40 hover:bg-[var(--control-dose-hover)] disabled:cursor-not-allowed disabled:opacity-45"
                 }`}
               >
                 {/* Baris Atas: Ikon & Badge ON/OFF */}
@@ -69,7 +69,7 @@ export function ManualControls({ activeOutput, onRun, highlighted }: ManualContr
                     className={`flex h-6 w-6 min-[720px]:h-8 min-[720px]:w-8 items-center justify-center rounded-lg transition-colors ${
                       active
                         ? "bg-white/15 text-white"
-                        : "bg-[var(--surface)] text-[var(--accent)] ring-1 ring-[var(--line)]/70 group-hover:bg-[#2D5A3C]/10"
+                        : "bg-[var(--surface)] text-[var(--accent)] ring-1 ring-[var(--line)]/70 group-hover:bg-[var(--control-dose-hover)]"
                     }`}
                   >
                     <OutputIcon className="h-4 w-4" />
@@ -126,7 +126,7 @@ export function ManualControls({ activeOutput, onRun, highlighted }: ManualContr
       </div>
 
       {/* Bagian 2: Main Solenoid Valves (Aliran Air Utama) */}
-      <div className="border-t border-[var(--line)] bg-[var(--surface-soft)]/80 p-2.5 min-[720px]:p-3">
+      <div className="border-t border-[var(--line)] bg-[var(--control-valve-panel)] p-2.5 min-[720px]:p-3">
         <span className="mb-2 block px-0.5 text-[10px] font-semibold tracking-wider text-[var(--muted)] uppercase">
           Katup Aliran Utama
         </span>
@@ -146,7 +146,7 @@ export function ManualControls({ activeOutput, onRun, highlighted }: ManualContr
                 className={`group flex items-center justify-between min-h-11 rounded-xl border px-2.5 py-2 min-[720px]:px-3 min-[720px]:py-2.5 text-left transition-all ${
                   active
                     ? "border-[#2D5A3C] bg-[#2D5A3C] text-white"
-                    : "border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] hover:border-[#2D5A3C]/40 disabled:cursor-not-allowed disabled:opacity-45"
+                    : "border-[var(--line)] bg-[var(--control-valve-bg)] text-[var(--ink)] hover:border-[#2D5A3C]/40 hover:bg-[var(--control-valve-hover)] disabled:cursor-not-allowed disabled:opacity-45"
                 }`}
               >
                 <div className="flex items-center gap-2.5">
@@ -154,7 +154,7 @@ export function ManualControls({ activeOutput, onRun, highlighted }: ManualContr
                     className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
                       active
                         ? "bg-white/15 text-white"
-                        : "bg-[#2D5A3C]/10 text-[var(--accent)]"
+                        : "bg-[var(--control-valve-hover)] text-[var(--accent)]"
                     }`}
                   >
                     <ValveIcon className="h-3.5 w-3.5" />

@@ -53,6 +53,19 @@
   to { transform: scaleX(0); }
 }
 
+@keyframes tab-panel-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.tab-panel-enter {
+  animation: tab-panel-enter 300ms cubic-bezier(.22, 1, .36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-panel-enter { animation: none; }
+}
+
 
 :root {
   color-scheme: light;
@@ -66,6 +79,11 @@
   --positive-bg: #edf5ef;
   --warning-bg: #fff6e6;
   --warning-ink: #905511;
+  --control-dose-bg: #eef7f0;
+  --control-dose-hover: #e3f2e7;
+  --control-valve-bg: #edf5fa;
+  --control-valve-panel: #f5f9fc;
+  --control-valve-hover: #e3f0f7;
   --art-brightness: 1;
   --art-saturation: 1;
 }
@@ -95,6 +113,11 @@
   --positive-bg: #26392d;
   --warning-bg: #403522;
   --warning-ink: #edc58c;
+  --control-dose-bg: #26392d;
+  --control-dose-hover: #304a38;
+  --control-valve-bg: #25343d;
+  --control-valve-panel: #202c33;
+  --control-valve-hover: #30444f;
   --art-brightness: .55;
   --art-saturation: .65;
 }

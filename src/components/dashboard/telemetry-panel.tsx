@@ -23,7 +23,7 @@ function AnimatedValue({ value, digits }: { value: number | undefined; digits: n
     frame = requestAnimationFrame(update);
     return () => cancelAnimationFrame(frame);
   }, [value]);
-  return <>{display?.toFixed(digits) ?? "—"}</>;
+  return <>{value === undefined ? "—" : display?.toFixed(digits) ?? "—"}</>;
 }
 
 const sensors = [
@@ -33,7 +33,7 @@ const sensors = [
 ] as const;
 
 export function TelemetryPanel({ reading, history, connected, simulated, onNavigate }: { onNavigate: SmartNavigate; simulated: boolean; reading: Reading | null; history: Reading[]; connected: boolean }) {
-  const chart = history.map(point => ({ ...point, time: new Date(point.timestamp).toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", second: "2-digit" }) }));
+  const chart = history.slice(-30).map(point => ({ ...point, time: new Date(point.timestamp).toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", second: "2-digit" }) }));
   return <section className="space-y-2 min-[720px]:space-y-3" aria-label="Telemetri sensor">
 
     <div className="grid grid-cols-1 gap-2 min-[720px]:gap-2.5 lg:grid-cols-3">{sensors.map(sensor => {
@@ -44,12 +44,12 @@ export function TelemetryPanel({ reading, history, connected, simulated, onNavig
         <p className="mt-3 min-[720px]:mt-5 flex items-baseline gap-2"><strong className="text-2xl min-[720px]:text-3xl font-semibold tracking-tight text-[var(--accent)] tabular-nums transition-all duration-500 motion-reduce:transition-none"><AnimatedValue value={value} digits={sensor.digits} /></strong><span className="text-[11px] min-[720px]:text-xs text-[var(--muted)]">{sensor.unit}</span></p>
         <p className="mt-2 text-[11px] min-[720px]:text-xs text-[var(--muted)]">Rentang acuan {sensor.min}–{sensor.max} {sensor.unit}</p>
         <div className="mt-3 h-28 min-[720px]:mt-4 min-[720px]:h-32" aria-label={`Riwayat ${sensor.label}`}>
-          {chart.length ? <ResponsiveContainer width="100%" height="100%"><BarChart data={chart} margin={{ left: -28, right: 4 }}><XAxis dataKey="time" minTickGap={55} tick={{ fontSize: 9, fill: "var(--muted)" }} axisLine={false} tickLine={false} /><YAxis domain={[...sensor.domain]} tick={{ fontSize: 9, fill: "var(--muted)" }} axisLine={false} tickLine={false} /><ReferenceArea y1={sensor.min} y2={sensor.max} fill="var(--accent)" fillOpacity={0.07} /><Tooltip contentStyle={{ borderRadius: 12, border: "1px solid var(--line)", background: "var(--surface)", color: "var(--ink)", fontSize: 12 }} /><Bar name={sensor.label} unit={` ${sensor.unit}`} dataKey={sensor.key} fill="var(--accent)" radius={[3, 3, 0, 0]} maxBarSize={18} animationDuration={500} /></BarChart></ResponsiveContainer> : <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-[var(--line)] text-xs text-[var(--muted)]">Riwayat muncul saat data diterima</div>}
+          {chart.length ? <ResponsiveContainer width="100%" height="100%"><BarChart data={chart} margin={{ left: -28, right: 4 }}><XAxis dataKey="time" minTickGap={55} tick={{ fontSize: 9, fill: "var(--muted)" }} axisLine={false} tickLine={false} /><YAxis domain={[...sensor.domain]} tick={{ fontSize: 9, fill: "var(--muted)" }} axisLine={false} tickLine={false} /><ReferenceArea y1={sensor.min} y2={sensor.max} fill="var(--accent)" fillOpacity={0.07} /><Tooltip formatter={(value) => typeof value === "number" ? value.toLocaleString("id-ID", { minimumFractionDigits: sensor.digits, maximumFractionDigits: sensor.digits }) : "—"} contentStyle={{ borderRadius: 12, border: "1px solid var(--line)", background: "var(--surface)", color: "var(--ink)", fontSize: 12 }} /><Bar name={sensor.label} unit={` ${sensor.unit}`} dataKey={sensor.key} fill="var(--accent)" radius={[3, 3, 0, 0]} maxBarSize={18} animationDuration={500} /></BarChart></ResponsiveContainer> : <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-[var(--line)] text-xs text-[var(--muted)]">Riwayat muncul saat data diterima</div>}
         </div>
         <button type="button" onClick={() => onNavigate(sensorDestination(sensor.key, value))} className="mt-2 min-h-11 flex w-full items-center justify-between border-t border-[var(--line)] pt-3 text-left text-[11px] min-[720px]:text-xs font-medium text-[var(--accent)]">{sensor.key === "temperature" ? "Periksa sensor suhu" : "Lihat kontrol terkait"}<span aria-hidden="true">→</span></button>
       </article>;
     })}</div>
-    <button type="button" onClick={() => onNavigate(sensorDestination("water"))} className="flex w-full items-center justify-between rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-3 min-[720px]:p-4 text-left transition-colors hover:border-[#2D5A3C]"><span className="text-xs min-[720px]:text-sm text-[var(--ink)]">Level air<span className="mt-1 block text-xs text-[var(--accent)]">Menuju kontrol Isi Air →</span></span><strong className="text-xs min-[720px]:text-sm text-[var(--accent)]">{reading ? reading.waterFull ? "Penuh" : "Perlu diisi" : "—"}</strong></button>
+    <button type="button" onClick={() => onNavigate(sensorDestination("water"))} className="flex w-full items-center justify-between rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-3 min-[720px]:p-4 text-left transition-colors hover:border-[#2D5A3C]"><span className="text-xs min-[720px]:text-sm text-[var(--ink)]">Level air<span className="mt-1 block text-xs text-[var(--accent)]">Menuju kontrol Isi Air →</span></span><strong className="text-xs min-[720px]:text-sm text-[var(--accent)]">{reading?.waterFull === undefined ? "Menunggu pelampung" : reading.waterFull ? "Penuh" : "Perlu diisi"}</strong></button>
     <p id="telemetry-status" tabIndex={-1} role="status" className="scroll-mt-20 text-xs leading-relaxed text-[var(--muted)] focus:outline-2 focus:outline-[var(--accent)]">{simulated ? "Simulasi · data dummy · pembaruan 2 detik. " : connected ? "ESP32 terhubung. " : "Menunggu koneksi ESP32. "}{reading ? `Data terakhir: ${new Date(reading.timestamp).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })} WIB.` : "Data sensor asli akan tampil setelah sumber ESP32 terhubung."} Rentang acuan perlu disesuaikan dengan tanaman dan kalibrasi.</p>
   </section>;
 }
