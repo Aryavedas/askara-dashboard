@@ -8,6 +8,7 @@ export type { Reading } from "./telemetry-reading";
 export function useTelemetry() {
   const [reading, setReading] = useState<Reading | null>(null);
   const [history, setHistory] = useState<Reading[]>([]);
+  const [liveHistory, setLiveHistory] = useState<Reading[]>([]);
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -21,6 +22,7 @@ export function useTelemetry() {
       if (!next || Date.parse(next.timestamp) < lastTimestamp) return;
       lastTimestamp = Date.parse(next.timestamp);
       setReading(next);
+      setLiveHistory(previous => previous.at(-1)?.timestamp === next.timestamp ? previous : [...previous.slice(-29), next]);
       setHistory(previous => mergeHistory([...previous, next], todayStart()));
       updateConnection();
     }
@@ -60,5 +62,5 @@ export function useTelemetry() {
     const timer = window.setInterval(updateConnection, 1000);
     return () => { stopped = true; clearInterval(timer); void supabase.removeChannel(channel); };
   }, []);
-  return { reading, history, connected, error, simulated: false };
+  return { reading, history, liveHistory, connected, error, simulated: false };
 }

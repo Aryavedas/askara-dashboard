@@ -61,7 +61,7 @@ export default function HomePage() {
         <p role="status" className="mb-2 text-[11px] text-[var(--muted)]">{telemetry.error ?? (telemetry.connected ? "ESP32 terhubung · data langsung" : telemetry.reading ? "ESP32 belum mengirim data terbaru · menampilkan data terakhir" : "Menunggu data ESP32 dari Supabase")}</p>
         <div key={activeTab} className="tab-panel-enter">
           {activeTab === "devices" && <DevicesPanel {...telemetry} onNavigate={smartNavigate} highlighted={destination?.target} />}
-          {activeTab === "data" && <TelemetryPanel {...telemetry} onNavigate={smartNavigate} />}
+          {activeTab === "data" && <TelemetryPanel {...telemetry} history={telemetry.liveHistory} onNavigate={smartNavigate} />}
           {activeTab === "home" && <>
           <DashboardMetrics reading={telemetry.reading} onNavigate={smartNavigate} />
           <section className="grid gap-2 min-[720px]:gap-2.5 min-[720px]:grid-cols-[minmax(0,1.618fr)_minmax(270px,1fr)]">

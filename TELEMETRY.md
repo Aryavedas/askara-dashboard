@@ -8,7 +8,7 @@ Server memakai `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, dan `DEVICE_INGEST_TOKEN` 
 
 Payload ESP32 memuat `timestamp` Unix milidetik, `ph`, `tds`, `temperature`, `phCalibrated`, `tdsCalibrated`, dan opsional `waterFull`. Nilai yang tidak tersedia dikirim kosong; pH tanpa kalibrasi tidak dianggap nol. Pelampung belum dipetakan. Request melebihi 2 KB, token salah, nilai di luar batas, atau sampel lebih tua 5 menit ditolak.
 
-Dashboard memuat arsip hari ini (WIB), termasuk setelah refresh, dan mengelompokkan TDS dalam enam periode 4 jam. Data terakhir berumur 20 detik diberi status tidak terbaru. Grafik tab Data memakai 30 sampel menit terakhir. Pengarsipan hanya dimulai saat data benar-benar diterima; tidak ada data historis buatan.
+Dashboard memuat arsip hari ini (WIB), termasuk setelah refresh, dan mengelompokkan TDS dalam enam periode 4 jam di Beranda. Grafik tab Data memakai 30 kiriman langsung terakhir sejak halaman dibuka, mengikuti siklus ESP32 4 detik. Pengelompokan 4 jam bukan jeda pembaruan Beranda; grafik tetap diperbarui saat sampel tersedia. Data terakhir berumur 20 detik diberi status tidak terbaru. Pengarsipan hanya dimulai saat data benar-benar diterima; tidak ada data historis buatan.
 
 Kalibrasi Preferences ESP32 tetap tersedia. Semua relay OFF dalam sketch pengujian; tombol web masih simulasi. Pengiriman jaringan memiliki timeout sehingga sampling dapat tertunda ketika request gagal. Retensi otomatis dan ekspor CSV belum diterapkan.
 
