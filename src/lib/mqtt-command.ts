@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { validCommand } from "./mqtt-protocol.ts";
 
 export function authorizeControl(header: string | null, password: string | undefined) {
-  if (!password || password.length < 24) return false;
+  if (!password) return false;
   const a = Buffer.from(header ?? "");
   const b = Buffer.from(`Bearer ${password}`);
   return a.length === b.length && timingSafeEqual(a, b);

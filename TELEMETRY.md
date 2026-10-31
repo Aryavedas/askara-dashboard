@@ -40,10 +40,10 @@ MQTT_READ_USERNAME=akun-browser
 MQTT_READ_PASSWORD=password-akun-browser
 MQTT_WRITE_USERNAME=akun-backend
 MQTT_WRITE_PASSWORD=password-akun-backend
-MQTT_CONTROL_PASSWORD=kode-operator-acak-minimal-24-karakter
+MQTT_CONTROL_PASSWORD=kode-akses-operator
 ```
 
-Buat kode operator dengan `openssl rand -hex 24`, simpan sendiri, dan masukkan di panel Kontrol manual. Kode hanya berada dalam state halaman browser, tidak disimpan ke localStorage. Seluruh pengiriman memakai HTTPS. `MQTT_CONTROL_PASSWORD` dan akun backend tidak pernah dikirim ke browser. Kode operator memberi akses semua kontrol perangkat tunggal ini; untuk banyak operator, ganti dengan login dan otorisasi per pengguna.
+Isi kode operator yang tidak kosong, simpan sendiri, dan masukkan kode yang sama di panel Kontrol manual. Tidak ada batas minimal panjang. Kode hanya berada dalam state halaman browser, tidak disimpan ke localStorage. Seluruh pengiriman memakai HTTPS. `MQTT_CONTROL_PASSWORD` dan akun backend tidak pernah dikirim ke browser. Kode operator memberi akses semua kontrol perangkat tunggal ini; untuk banyak operator, ganti dengan login dan otorisasi per pengguna.
 
 Pertahankan `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, dan `DEVICE_INGEST_TOKEN` yang sudah ada. Token perangkat juga dipakai sebagai kunci HMAC perintah dan harus tetap identik di Vercel dan `device_token.h`. Jangan memasukkan secret ke `NEXT_PUBLIC_*`.
 
