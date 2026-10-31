@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
+import { authorizeControl, signCommand } from "./mqtt-command.ts";
+import { parseDeviceState } from "./mqtt-protocol.ts";
+const key = "a".repeat(32);
+assert(!authorizeControl(null, key));
+assert(!authorizeControl("Bearer short", "short"));
+assert(authorizeControl(`Bearer ${key}`, key));
+const command = signCommand({ id: "a".repeat(32), output: "a" }, key, 1000);
+assert.equal(command.durationMs, 2000);
+assert.equal(command.expiresAt, 11000);
+assert.equal(command.signature, createHmac("sha256", key).update(`${command.id}|a|2000|11000`).digest("hex"));
+assert.equal(signCommand({ id: "x", output: "a" }, key), null);
+assert.equal(signCommand({ id: "a".repeat(32), output: "unknown" }, key), null);
+assert.equal(signCommand({ id: "b".repeat(32), output: "stop" }, key).durationMs, 0);
+assert.equal(parseDeviceState({ timestamp: 1, activeOutput: "a", autoFillEnabled: true, fillTimedOut: false }, 30000), null);
+console.log("MQTT command validation passed");

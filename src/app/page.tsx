@@ -42,13 +42,6 @@ export default function HomePage() {
       window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
     });
   }
-  const [activeOutput, setActiveOutput] = useState<string | null>(null);
-
-  function runOutput(id: string) {
-    if (activeOutput) return;
-    setActiveOutput(id);
-    window.setTimeout(() => setActiveOutput(null), 2000);
-  }
 
   return (
     <div className="relative isolate min-h-screen bg-[var(--page)] pb-[calc(11.5rem+env(safe-area-inset-bottom))] lg:pb-0">
@@ -58,7 +51,7 @@ export default function HomePage() {
       <main className="mx-auto w-full max-w-[1200px] px-2.5 pt-2.5 pb-3 min-[720px]:px-[22px] min-[720px]:pt-6 min-[720px]:pb-[38px] lg:w-[calc(100%-200px)] lg:max-w-[1080px]">
 
         <DashboardHero />
-        <p role="status" className="mb-2 text-[11px] text-[var(--muted)]">{telemetry.error ?? (telemetry.connected ? "ESP32 terhubung · data langsung" : telemetry.reading ? "ESP32 belum mengirim data terbaru · menampilkan data terakhir" : "Menunggu data ESP32 dari Supabase")}</p>
+        <p role="status" className="mb-2 text-[11px] text-[var(--muted)]">{telemetry.error ?? (telemetry.connected ? "ESP32 terhubung · data langsung" : telemetry.reading ? "ESP32 belum mengirim data terbaru · menampilkan data terakhir" : "Menunggu data ESP32 melalui MQTT")}</p>
         <div key={activeTab} className="tab-panel-enter">
           {activeTab === "devices" && <DevicesPanel {...telemetry} onNavigate={smartNavigate} highlighted={destination?.target} />}
           {activeTab === "data" && <TelemetryPanel {...telemetry} history={telemetry.liveHistory} onNavigate={smartNavigate} />}
@@ -66,7 +59,7 @@ export default function HomePage() {
           <DashboardMetrics reading={telemetry.reading} onNavigate={smartNavigate} />
           <section className="grid gap-2 min-[720px]:gap-2.5 min-[720px]:grid-cols-[minmax(0,1.618fr)_minmax(270px,1fr)]">
             <TdsChart readings={telemetry.history} />
-            <ManualControls highlighted={destination?.target} activeOutput={activeOutput} onRun={runOutput} />
+            <ManualControls highlighted={destination?.target} activeOutput={telemetry.controlsConnected ? telemetry.deviceState?.activeOutput ?? null : null} pendingOutput={telemetry.pendingOutput} connected={telemetry.controlsConnected} autoFillEnabled={telemetry.deviceState?.autoFillEnabled ?? false} controlMessage={telemetry.controlMessage} onRun={telemetry.sendCommand} />
             {/* <ActivityFeed /> */}
           </section>
           </>}

@@ -1,10 +1,16 @@
+import { useState } from "react";
+import type { Output } from "@/lib/mqtt-protocol";
 import { Minus, Plus, Power, SlidersHorizontal } from "lucide-react";
 import { dosingOutputs } from "./data";
 
 type ManualControlsProps = {
   highlighted?: string;
   activeOutput: string | null;
-  onRun: (id: string) => void;
+  pendingOutput: string | null;
+  connected: boolean;
+  autoFillEnabled: boolean;
+  controlMessage: string;
+  onRun: (id: Output, code: string) => void;
 };
 
 const mainValves = [
@@ -12,8 +18,9 @@ const mainValves = [
   { id: "valve-out", label: "Kurangi Air", pin: "IN2", icon: Minus },
 ];
 
-export function ManualControls({ activeOutput, onRun, highlighted }: ManualControlsProps) {
-  const isBusy = Boolean(activeOutput);
+export function ManualControls({ activeOutput, pendingOutput, connected, autoFillEnabled, controlMessage, onRun, highlighted }: ManualControlsProps) {
+  const [code, setCode] = useState("");
+  const isBusy = !connected || Boolean(pendingOutput) || !code;
 
   return (
     <article className="overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)]">
@@ -28,12 +35,22 @@ export function ManualControls({ activeOutput, onRun, highlighted }: ManualContr
               Kontrol manual
             </h2>
             <p className="mt-0.5 text-[10px] text-[var(--muted)]">
-              Simulasi 2 detik · belum mengendalikan perangkat
+              Pulsa 2 detik · status dari ESP32
             </p>
           </div>
         </div>
       </div>
 
+      <div className="space-y-2 border-b border-[var(--line)] px-3 py-2.5">
+        <label className="block text-[11px] text-[var(--muted)]">Kode akses kontrol
+          <input type="password" autoComplete="off" value={code} onChange={event => setCode(event.target.value)} placeholder="Akses operator" className="mt-1 block w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 py-2 text-xs text-[var(--ink)]" />
+        </label>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" disabled={!connected || !code} onClick={() => onRun("stop", code)} className="rounded-lg border border-[var(--line)] px-3 py-2 text-xs font-semibold text-[var(--ink)] disabled:opacity-40">Hentikan semua</button>
+          <button type="button" disabled={isBusy} onClick={() => onRun(autoFillEnabled ? "auto-off" : "auto-on", code)} className="rounded-lg border border-[var(--line)] px-3 py-2 text-xs text-[var(--ink)] disabled:opacity-40">Isi otomatis: {connected ? autoFillEnabled ? "ON" : "OFF" : "—"}</button>
+        </div>
+        <p role="status" className="text-[11px] text-[var(--muted)]">{controlMessage || (connected ? "Siap. Kontrol manual menonaktifkan pengisian otomatis." : "Kontrol terkunci · menunggu ESP32.")}</p>
+      </div>
       {/* Bagian 1: Dosing Pumps (Pompa Nutrisi / pH) */}
       <div className="bg-[var(--control-dose-bg)]/55 p-2.5 min-[720px]:p-3">
         <div className="mb-2 flex items-center justify-between px-0.5">
@@ -41,7 +58,7 @@ export function ManualControls({ activeOutput, onRun, highlighted }: ManualContr
             Pompa Dosing
           </span>
           <span className="text-[10px] font-medium text-[var(--muted)]">
-            {activeOutput ? "Sedang memompa..." : "Siaga"}
+            {!connected ? "Offline" : pendingOutput ? "Menunggu konfirmasi" : ["a", "b", "up", "down"].includes(activeOutput ?? "") ? "Sedang memompa…" : "Siaga"}
           </span>
         </div>
 
@@ -56,7 +73,7 @@ export function ManualControls({ activeOutput, onRun, highlighted }: ManualContr
                 style={highlighted === `control-${id}` ? { outline: "2px solid var(--accent)", outlineOffset: 4, scrollMargin: 100 } : undefined}
                 type="button"
                 disabled={isBusy}
-                onClick={() => onRun(id)}
+                onClick={() => onRun(id as Output, code)}
                 className={`group relative flex flex-col justify-between rounded-xl border p-2.5 min-[720px]:p-3 text-left transition-all ${
                   active
                     ? "border-[#2D5A3C] bg-[#2D5A3C] text-white"
@@ -88,7 +105,7 @@ export function ManualControls({ activeOutput, onRun, highlighted }: ManualContr
                         active ? "bg-emerald-300" : "bg-neutral-400"
                       }`}
                     />
-                    {active ? "ON" : "OFF"}
+                    {!connected ? "—" : pendingOutput === id ? "Menunggu" : active ? "ON" : "OFF"}
                   </span>
                 </div>
 
@@ -142,7 +159,7 @@ export function ManualControls({ activeOutput, onRun, highlighted }: ManualContr
                 style={highlighted === `control-${id}` ? { outline: "2px solid var(--accent)", outlineOffset: 4, scrollMargin: 100 } : undefined}
                 type="button"
                 disabled={isBusy}
-                onClick={() => onRun(id)}
+                onClick={() => onRun(id as Output, code)}
                 className={`group flex items-center justify-between min-h-11 rounded-xl border px-2.5 py-2 min-[720px]:px-3 min-[720px]:py-2.5 text-left transition-all ${
                   active
                     ? "border-[#2D5A3C] bg-[#2D5A3C] text-white"
@@ -190,7 +207,7 @@ export function ManualControls({ activeOutput, onRun, highlighted }: ManualContr
                       active ? "bg-emerald-300" : "bg-neutral-300"
                     }`}
                   />
-                  {active ? "ON" : "OFF"}
+                  {!connected ? "—" : pendingOutput === id ? "Menunggu" : active ? "ON" : "OFF"}
                 </span>
               </button>
             );

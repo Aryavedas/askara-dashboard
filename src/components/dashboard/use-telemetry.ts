@@ -1,8 +1,10 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { MqttClient } from "mqtt";
 import { supabase } from "./supabase";
-import { parseSupabaseReading, type Reading } from "./telemetry-reading";
+import { parseReading, parseSupabaseReading, type Reading } from "./telemetry-reading";
 import { mergeHistory, todayStart } from "./telemetry-history";
+import { MQTT_ROOT, parseDeviceState, type DeviceState, type Output } from "@/lib/mqtt-protocol";
 export type { Reading } from "./telemetry-reading";
 
 export function useTelemetry() {
@@ -10,57 +12,131 @@ export function useTelemetry() {
   const [history, setHistory] = useState<Reading[]>([]);
   const [liveHistory, setLiveHistory] = useState<Reading[]>([]);
   const [connected, setConnected] = useState(false);
+  const [controlsConnected, setControlsConnected] = useState(false);
+  const [deviceState, setDeviceState] = useState<DeviceState | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [pendingOutput, setPendingOutput] = useState<string | null>(null);
+  const [controlMessage, setControlMessage] = useState("");
+  const pending = useRef<{ id: string; sentAt: number } | null>(null);
+  const online = useRef(false);
+  const sending = useRef(false);
+
   useEffect(() => {
     let stopped = false;
-    let realtimeConnected = false;
+    let client: MqttClient | undefined;
+    let mqttConnected = false;
     let lastTimestamp = 0;
-    const updateConnection = () => setConnected(realtimeConnected && Date.now() - lastTimestamp >= -10000 && Date.now() - lastTimestamp < 20000);
-    function receive(row: Record<string, unknown>) {
-      if (stopped) return;
-      const next = parseSupabaseReading(row);
-      if (!next || Date.parse(next.timestamp) < lastTimestamp) return;
-      lastTimestamp = Date.parse(next.timestamp);
-      setReading(next);
-      setLiveHistory(previous => previous.at(-1)?.timestamp === next.timestamp ? previous : [...previous.slice(-29), next]);
-      setHistory(previous => mergeHistory([...previous, next], todayStart()));
-      updateConnection();
+    let stateTimestamp = 0;
+    function updateConnection() {
+      const fresh = mqttConnected && Date.now() - lastTimestamp >= -10000 && Date.now() - lastTimestamp < 20000;
+      online.current = mqttConnected && stateTimestamp > 0 && Date.now() - stateTimestamp >= -10000 && Date.now() - stateTimestamp < 20000;
+      setConnected(fresh);
+      setControlsConnected(online.current);
+      if (pending.current && Date.now() - pending.current.sentAt > 15000) {
+        pending.current = null;
+        sending.current = false;
+        setPendingOutput(null);
+        setControlMessage("Belum ada konfirmasi ESP32. Periksa kondisi perangkat sebelum mengulang.");
+      }
     }
-    async function load() {
+    async function loadHistory() {
       try {
-        const latest = await supabase.from("device_telemetry").select("*").eq("device_id", "esp32-01").maybeSingle();
-        if (latest.error) throw latest.error;
-        if (latest.data) receive(latest.data);
         const start = todayStart();
         const points: Reading[] = [];
         for (let offset = 0; offset < 1500; offset += 500) {
           const result = await supabase.from("sensor_readings").select("*").eq("device_id", "esp32-01").gte("recorded_at", new Date(start).toISOString()).lt("recorded_at", new Date(start + 86400000).toISOString()).order("recorded_at").range(offset, offset + 499);
           if (result.error) throw result.error;
-          for (const row of result.data) {
-            const point = parseSupabaseReading(row);
-            if (point) points.push(point);
-          }
+          for (const row of result.data) { const point = parseSupabaseReading(row); if (point) points.push(point); }
           if (stopped) return;
           if (result.data.length < 500) break;
         }
-        if (!stopped) {
-          setHistory(previous => mergeHistory([...points, ...previous], start));
-          setError(null);
-        }
-      } catch {
-        if (!stopped) setError("Riwayat Supabase belum dapat dimuat. Periksa koneksi dan konfigurasi database.");
-      }
+        if (!stopped) setHistory(previous => mergeHistory([...points, ...previous], start));
+      } catch { if (!stopped) setError("Riwayat belum dapat dimuat; data langsung tetap memakai MQTT."); }
     }
-    const channel = supabase.channel("aksara-sensors")
-      .on("postgres_changes", { event: "*", schema: "public", table: "device_telemetry", filter: "device_id=eq.esp32-01" }, payload => receive(payload.new))
-      .subscribe(status => {
+    async function connect() {
+      try {
+        const response = await fetch("/api/mqtt", { cache: "no-store" });
+        const config = await response.json();
+        if (!response.ok) throw new Error(config.error);
+        const { default: mqtt } = await import("mqtt");
         if (stopped) return;
-        realtimeConnected = status === "SUBSCRIBED";
-        updateConnection();
-        if (realtimeConnected) void load();
-      });
+        client = mqtt.connect(config.url, { username: config.username, password: config.password, clientId: `aksara-web-${crypto.randomUUID()}`, clean: true, reconnectPeriod: 3000, connectTimeout: 8000, queueQoSZero: false });
+        client.on("connect", () => {
+          client!.subscribe([`${MQTT_ROOT}/telemetry`, `${MQTT_ROOT}/state`, `${MQTT_ROOT}/ack`, `${MQTT_ROOT}/availability`], { qos: 1 }, (err, granted) => {
+            if (stopped) return;
+            mqttConnected = !err && Boolean(granted?.every(item => item.qos !== 128));
+            if (!mqttConnected) setError("Broker menolak langganan. Periksa izin akun baca MQTT.");
+            else setError(null);
+            updateConnection();
+          });
+        });
+        client.on("message", (topic, payload, packet) => {
+          if (stopped || payload.length > 4096) return;
+          try {
+            if (topic.endsWith("/availability")) {
+              if (payload.toString() === "offline") { lastTimestamp = 0; stateTimestamp = 0; updateConnection(); }
+              return;
+            }
+            const data = JSON.parse(payload.toString());
+            if (topic.endsWith("/telemetry")) {
+              const next = parseReading(data);
+              if (!next) return;
+              const timestamp = Date.parse(next.timestamp);
+              if (timestamp < lastTimestamp || timestamp < Date.now() - 20000 || timestamp > Date.now() + 10000) return;
+              lastTimestamp = timestamp;
+              setReading(next);
+              setLiveHistory(previous => previous.at(-1)?.timestamp === next.timestamp ? previous : [...previous.slice(-29), next]);
+              setHistory(previous => mergeHistory([...previous, next], todayStart()));
+            } else if (topic.endsWith("/state")) {
+              const state = parseDeviceState(data);
+              if (state && state.timestamp >= stateTimestamp) { stateTimestamp = state.timestamp; setDeviceState(state); }
+            } else if (topic.endsWith("/ack") && !packet.retain && typeof data.timestamp === "number" && Math.abs(Date.now() - data.timestamp) < 20000 && pending.current?.id === data.id) {
+              if (data.status === "completed" || data.status === "rejected") {
+                pending.current = null;
+                sending.current = false;
+                setPendingOutput(null);
+                setControlMessage(data.status === "completed" ? "Selesai · dikonfirmasi ESP32." : `Ditolak ESP32: ${typeof data.reason === "string" ? data.reason : "periksa perangkat"}`);
+              } else if (data.status === "running") setControlMessage("Relay aktif · dikonfirmasi ESP32.");
+            }
+            updateConnection();
+          } catch { /* Abaikan paket yang tidak sesuai protokol. */ }
+        });
+        const disconnected = () => { if (!stopped) { mqttConnected = false; online.current = false; setConnected(false); setControlsConnected(false); } };
+        client.on("offline", disconnected);
+        client.on("close", disconnected);
+        client.on("error", () => { if (!stopped) setError("Koneksi MQTT terputus; mencoba menyambung kembali."); });
+      } catch (cause) { if (!stopped) setError(cause instanceof Error ? cause.message : "MQTT belum tersedia."); }
+    }
+    void loadHistory();
+    void connect();
     const timer = window.setInterval(updateConnection, 1000);
-    return () => { stopped = true; clearInterval(timer); void supabase.removeChannel(channel); };
+    return () => { stopped = true; online.current = false; clearInterval(timer); client?.end(true); };
   }, []);
-  return { reading, history, liveHistory, connected, error, simulated: false };
+
+  async function sendCommand(output: Output, code: string) {
+    if (!online.current || (sending.current && output !== "stop")) return;
+    if (!code) { setControlMessage("Masukkan kode akses kontrol dahulu."); return; }
+    const id = crypto.randomUUID().replaceAll("-", "");
+    pending.current = { id, sentAt: Date.now() };
+    sending.current = true;
+    setPendingOutput(output);
+    setControlMessage("Mengirim · menunggu konfirmasi ESP32…");
+    try {
+      const response = await fetch("/api/control", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${code}` }, body: JSON.stringify({ id, output }), signal: AbortSignal.timeout(10000) });
+      const result = await response.json();
+      if (!response.ok && pending.current?.id === id) {
+        if (response.status !== 502) {
+          pending.current = null;
+          sending.current = false;
+          setPendingOutput(null);
+        }
+        setControlMessage(result.error ?? "Perintah belum diterima.");
+      }
+    } catch (cause) {
+      if (pending.current?.id !== id) return;
+      // Paket mungkin sudah dikirim sebelum HTTP terputus; tunggu ACK/timeout, jangan otomatis kirim ulang.
+      setControlMessage(cause instanceof Error ? cause.message : "Konfirmasi belum diterima.");
+    }
+  }
+  return { reading, history, liveHistory, connected, controlsConnected, error, simulated: false, deviceState, pendingOutput, controlMessage, sendCommand };
 }
