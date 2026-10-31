@@ -8,7 +8,8 @@ export async function POST(request: Request) {
   const url = process.env.MQTT_TLS_URL;
   const username = process.env.MQTT_WRITE_USERNAME;
   const brokerPassword = process.env.MQTT_WRITE_PASSWORD;
-  if (!password || password.length < 24 || !secret || !url?.startsWith("mqtts://") || !username || !brokerPassword) return Response.json({ error: "Kontrol MQTT belum dikonfigurasi." }, { status: 503 });
+  if (!password || password.length < 24) return Response.json({ error: "MQTT_CONTROL_PASSWORD harus berisi minimal 24 karakter. Periksa konfigurasi server." }, { status: 503 });
+  if (!secret || !url?.startsWith("mqtts://") || !username || !brokerPassword) return Response.json({ error: "Kontrol MQTT belum dikonfigurasi." }, { status: 503 });
   if (!authorizeControl(request.headers.get("authorization"), password)) return Response.json({ error: "Kode akses kontrol tidak sesuai." }, { status: 401 });
   if (request.headers.get("origin") !== new URL(request.url).origin) return Response.json({ error: "Origin tidak diizinkan." }, { status: 403 });
   const reader = request.body?.getReader();
