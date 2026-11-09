@@ -17,5 +17,6 @@ assert.equal(command.signature, createHmac("sha256", key).update(`${command.id}|
 assert.equal(signCommand({ id: "x", output: "a" }, key), null);
 assert.equal(signCommand({ id: "a".repeat(32), output: "unknown" }, key), null);
 assert.equal(signCommand({ id: "b".repeat(32), output: "stop" }, key).durationMs, 0);
-assert.equal(parseDeviceState({ timestamp: 1, activeOutput: "a", autoFillEnabled: true, fillTimedOut: false }, 30000), null);
+assert.deepEqual(parseDeviceState({ timestamp: 1, activeOutput: "a", autoFillEnabled: true, fillTimedOut: false }), { timestamp: 1, activeOutput: "a", autoFillEnabled: true, fillTimedOut: false });
+assert.equal(parseDeviceState({ timestamp: 0, activeOutput: "a", autoFillEnabled: true, fillTimedOut: false }), null);
 console.log("MQTT command validation passed");

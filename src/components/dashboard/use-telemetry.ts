@@ -26,10 +26,12 @@ export function useTelemetry() {
     let client: MqttClient | undefined;
     let mqttConnected = false;
     let lastTimestamp = 0;
+    let lastTelemetryReceivedAt = 0;
     let stateTimestamp = 0;
+    let stateReceivedAt = 0;
     function updateConnection() {
-      const fresh = mqttConnected && Date.now() - lastTimestamp >= -10000 && Date.now() - lastTimestamp < 20000;
-      online.current = mqttConnected && stateTimestamp > 0 && Date.now() - stateTimestamp >= -10000 && Date.now() - stateTimestamp < 20000;
+      const fresh = mqttConnected && Date.now() - lastTelemetryReceivedAt < 20000;
+      online.current = mqttConnected && Date.now() - stateReceivedAt < 20000;
       setConnected(fresh);
       setControlsConnected(online.current);
       if (pending.current && Date.now() - pending.current.sentAt > 15000) {
@@ -74,7 +76,7 @@ export function useTelemetry() {
           if (stopped || payload.length > 4096) return;
           try {
             if (topic.endsWith("/availability")) {
-              if (payload.toString() === "offline") { lastTimestamp = 0; stateTimestamp = 0; updateConnection(); }
+              if (payload.toString() === "offline") { lastTelemetryReceivedAt = 0; stateReceivedAt = 0; updateConnection(); }
               return;
             }
             const data = JSON.parse(payload.toString());
@@ -82,14 +84,19 @@ export function useTelemetry() {
               const next = parseReading(data);
               if (!next) return;
               const timestamp = Date.parse(next.timestamp);
-              if (timestamp < lastTimestamp || timestamp < Date.now() - 20000 || timestamp > Date.now() + 10000) return;
+              if (timestamp < lastTimestamp) return;
               lastTimestamp = timestamp;
+              if (!packet.retain) lastTelemetryReceivedAt = Date.now();
               setReading(next);
               setLiveHistory(previous => previous.at(-1)?.timestamp === next.timestamp ? previous : [...previous.slice(-29), next]);
               setHistory(previous => mergeHistory([...previous, next], todayStart()));
             } else if (topic.endsWith("/state")) {
               const state = parseDeviceState(data);
-              if (state && state.timestamp >= stateTimestamp) { stateTimestamp = state.timestamp; setDeviceState(state); }
+              if (state && state.timestamp >= stateTimestamp) {
+                stateTimestamp = state.timestamp;
+                if (!packet.retain) stateReceivedAt = Date.now();
+                setDeviceState(state);
+              }
             } else if (topic.endsWith("/ack") && !packet.retain && typeof data.timestamp === "number" && Math.abs(Date.now() - data.timestamp) < 20000 && pending.current?.id === data.id) {
               if (data.status === "completed" || data.status === "rejected") {
                 pending.current = null;
