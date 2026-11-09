@@ -58,7 +58,7 @@ export function ManualControls({ activeOutput, pendingOutput, connected, autoFil
             Pompa Dosing
           </span>
           <span className="text-[10px] font-medium text-[var(--muted)]">
-            {!connected ? "Offline" : pendingOutput ? "Menunggu konfirmasi" : ["a", "b", "up", "down"].includes(activeOutput ?? "") ? "Sedang memompa…" : "Siaga"}
+            {!connected ? "Offline" : ["a", "b", "up", "down"].includes(activeOutput ?? "") ? "Sedang memompa…" : pendingOutput ? "Menghubungkan…" : "Siaga"}
           </span>
         </div>
 
@@ -105,7 +105,7 @@ export function ManualControls({ activeOutput, pendingOutput, connected, autoFil
                         active ? "bg-emerald-300" : "bg-neutral-400"
                       }`}
                     />
-                    {!connected ? "—" : pendingOutput === id ? "Menunggu" : active ? "ON" : "OFF"}
+                    {!connected ? "—" : active ? "ON" : pendingOutput === id ? "Menghubungkan" : "OFF"}
                   </span>
                 </div>
 
@@ -207,7 +207,7 @@ export function ManualControls({ activeOutput, pendingOutput, connected, autoFil
                       active ? "bg-emerald-300" : "bg-neutral-300"
                     }`}
                   />
-                  {!connected ? "—" : pendingOutput === id ? "Menunggu" : active ? "ON" : "OFF"}
+                  {!connected ? "—" : active ? "ON" : pendingOutput === id ? "Menghubungkan" : "OFF"}
                 </span>
               </button>
             );

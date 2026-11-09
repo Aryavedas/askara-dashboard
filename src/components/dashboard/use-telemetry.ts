@@ -34,7 +34,7 @@ export function useTelemetry() {
       online.current = mqttConnected && Date.now() - stateReceivedAt < 20000;
       setConnected(fresh);
       setControlsConnected(online.current);
-      if (pending.current && Date.now() - pending.current.sentAt > 15000) {
+      if (pending.current && Date.now() - pending.current.sentAt > 4000) {
         pending.current = null;
         sending.current = false;
         setPendingOutput(null);
@@ -97,7 +97,7 @@ export function useTelemetry() {
                 if (!packet.retain) stateReceivedAt = Date.now();
                 setDeviceState(state);
               }
-            } else if (topic.endsWith("/ack") && !packet.retain && typeof data.timestamp === "number" && Math.abs(Date.now() - data.timestamp) < 20000 && pending.current?.id === data.id) {
+            } else if (topic.endsWith("/ack") && !packet.retain && typeof data.timestamp === "number" && Number.isFinite(data.timestamp) && pending.current?.id === data.id) {
               if (data.status === "completed" || data.status === "rejected") {
                 pending.current = null;
                 sending.current = false;
