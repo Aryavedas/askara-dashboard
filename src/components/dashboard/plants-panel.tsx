@@ -77,9 +77,10 @@ function PlantSettingsDialog({ deviceState, controlsConnected, pendingOutput, co
   const alreadyActive = selectionOnly && state?.activeId === draft.id;
   const blocked = alreadyActive || uploading || !controlsConnected || !state || Boolean(pendingOutput) || conflict || deviceState?.calibrationActive;
 
-  return <dialog ref={dialogRef} aria-labelledby="plant-dialog-title" onCancel={onClose} onClick={event => { if (event.target === event.currentTarget) onClose(); }} className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-xl overflow-y-auto rounded-md border border-[var(--line)] bg-[var(--surface)] p-0 text-[var(--ink)] backdrop:bg-black/35">
-    <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--line)] bg-[var(--surface)] pl-4 pr-2 py-2"><div><h2 id="plant-dialog-title" className="text-sm font-semibold sm:text-base">{selectionOnly ? `Gunakan ${initialProfile.name}` : initialProfile.name || "Tanaman baru"}</h2></div><button type="button" onClick={onClose} aria-label="Tutup pengaturan tanaman" className="flex h-11 w-11 items-center justify-center text-[var(--muted)]"><X aria-hidden="true" className="h-4 w-4" /></button></div>
-    <form noValidate onSubmit={async event => {
+  return <dialog ref={dialogRef} aria-labelledby="plant-dialog-title" onCancel={onClose} onClick={event => { if (event.target === event.currentTarget) onClose(); }} className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] max-w-lg overflow-hidden rounded-md border border-[var(--line)] bg-[var(--surface)] p-0 text-[var(--ink)] backdrop:bg-black/45">
+    <div className="flex max-h-[calc(100dvh-2rem)] flex-col">
+    <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--line)] pl-4 pr-2 py-1"><h2 id="plant-dialog-title" className="min-w-0 break-words text-sm font-semibold">{selectionOnly ? `Gunakan ${initialProfile.name}` : initialProfile.name || "Tanaman baru"}</h2><button type="button" onClick={onClose} aria-label="Tutup pengaturan tanaman" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[var(--muted)] hover:bg-[var(--surface-soft)]"><X aria-hidden="true" className="h-4 w-4" /></button></header>
+    <form className="flex min-h-0 flex-col" noValidate onSubmit={async event => {
       event.preventDefault();
       if (!code) { onRequestAccess(); return; }
       let profile = parsePlantProfile(effectiveDraft);
@@ -110,8 +111,8 @@ function PlantSettingsDialog({ deviceState, controlsConnected, pendingOutput, co
       setRequested(true);
       sendCommand("profile-set", code, { revision: state.revision, profile });
     }}>
-      <fieldset disabled={uploading || pendingOutput === "profile-set"} className="min-w-0">
-      {!selectionOnly && <>
+      <fieldset disabled={uploading || pendingOutput === "profile-set"} className="contents">
+      {!selectionOnly && <div className="min-h-0 overflow-y-auto overscroll-contain">
       <div className="p-4">
         <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-stretch gap-3 sm:grid-cols-[5rem_minmax(0,1fr)]">
           <div className="relative min-h-[4.5rem] overflow-hidden rounded-md bg-[var(--positive-bg)]"><PlantVisual profile={{ ...draft, imageUrl: preview || draft.imageUrl }} /></div>
@@ -119,13 +120,13 @@ function PlantSettingsDialog({ deviceState, controlsConnected, pendingOutput, co
           <label className="block min-w-0"><span className="sr-only">Nama tanaman</span><input required value={draft.name} maxLength={48} placeholder="Nama tanaman" onChange={event => update({ name: event.target.value })} className="block h-9 w-full min-w-0 rounded-md border border-[var(--line)] bg-[var(--surface)] px-2.5 text-sm text-[var(--ink)] placeholder:text-xs" /></label></div>
         </div>
       </div>
-      <details className="group border-t border-[var(--line)] px-4 sm:px-6"><summary className="flex min-h-14 list-none items-center justify-between gap-3 text-xs font-medium text-[var(--accent)]"><span>Target air & nutrisi</span><ChevronDown aria-hidden="true" className="h-4 w-4 text-[var(--accent)] transition-transform group-open:rotate-180" /></summary><div className="grid grid-cols-2 items-end gap-3 pb-4">
+      <details className="group border-t border-[var(--line)] px-4"><summary className="flex min-h-12 list-none items-center justify-between gap-3 text-xs font-medium text-[var(--accent)]"><span>Target air & nutrisi</span><ChevronDown aria-hidden="true" className="h-4 w-4 text-[var(--accent)] transition-transform group-open:rotate-180" /></summary><div className="grid grid-cols-2 items-end gap-3 pb-4">
         <NumberField label="pH minimum" value={draft.phMin} min={3} max={9} onChange={v => update({ phMin: v })} /><NumberField label="pH maksimum" value={draft.phMax} min={3} max={9} onChange={v => update({ phMax: v })} />
         <NumberField label="TDS minimum (ppm)" value={draft.tdsMin} min={100} max={5000} onChange={v => update({ tdsMin: v })} /><NumberField label="TDS maksimum (ppm)" value={draft.tdsMax} min={100} max={5000} onChange={v => update({ tdsMax: v })} />
         <NumberField label="Suhu minimum (°C)" value={draft.tempMin} min={5} max={40} onChange={v => update({ tempMin: v })} /><NumberField label="Suhu maksimum (°C)" value={draft.tempMax} min={5} max={40} onChange={v => update({ tempMax: v })} />
         <NumberField label="Volume kerja tandon (L)" value={draft.liters} min={1} max={1000} onChange={v => update({ liters: v })} /><ChoiceField label="Skala TDS" value={draft.tdsScale} choices={[{ value: 500, label: "500" }, { value: 700, label: "700" }]} onChange={v => update({ tdsScale: v })} />
       </div></details>
-      <details className="group border-t border-[var(--line)] px-4 sm:px-6"><summary className="flex min-h-14 list-none items-center justify-between gap-3 text-xs font-medium text-[var(--accent)]"><span>Cara menambah cairan</span><ChevronDown aria-hidden="true" className="h-4 w-4 text-[var(--accent)] transition-transform group-open:rotate-180" /></summary>
+      <details className="group border-t border-[var(--line)] px-4"><summary className="flex min-h-12 list-none items-center justify-between gap-3 text-xs font-medium text-[var(--accent)]"><span>Cara menambah cairan</span><ChevronDown aria-hidden="true" className="h-4 w-4 text-[var(--accent)] transition-transform group-open:rotate-180" /></summary>
         <div className="grid grid-cols-2 items-end gap-3 pb-4">
           <ChoiceField label="Tambahan nutrisi A + B" value={draft.abDoseMl} choices={[{ value: 0.5, label: "Sedikit" }, { value: 1, label: "Normal" }, { value: 2, label: "Lebih banyak" }]} onChange={v => update({ abDoseMl: v })} />
           <ChoiceField label="Tambahan cairan pH" value={draft.phDoseMl} choices={[{ value: 0.25, label: "Sedikit" }, { value: 0.5, label: "Normal" }, { value: 1, label: "Lebih banyak" }]} onChange={v => update({ phDoseMl: v })} />
@@ -134,15 +135,15 @@ function PlantSettingsDialog({ deviceState, controlsConnected, pendingOutput, co
           <ChoiceField label="Batas setiap pompa / hari" value={draft.dailyMl} choices={[{ value: 25, label: "15 detik" }, { value: 50, label: "30 detik" }, { value: 100, label: "1 menit" }, { value: 200, label: "2 menit" }]} onChange={v => update({ dailyMl: v })} />
         </div>
       </details>
-      </>}
-      <div className="space-y-3 border-t border-[var(--line)] bg-[var(--surface-soft)]/50 p-4 sm:p-6">
+      </div>}
+      <div className="shrink-0 space-y-2 border-t border-[var(--line)] bg-[var(--surface)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         {conflict && <p role="alert" className="text-xs text-[var(--warning-ink)]">Profil berubah di perangkat lain. <button type="button" onClick={() => { setEditing({ profile: state?.profiles.find(profile => profile.id === draft.id) ?? draft, revision: state?.revision ?? 1 }); setError(""); }} className="underline">Muat pengaturan terbaru</button> sebelum menyimpan rancangan ini.</p>}
-        <button type="submit" disabled={Boolean(blocked)} className="ml-auto flex min-h-9 w-fit items-center justify-center gap-1.5 rounded-md bg-[var(--accent)] px-3 text-[11px] font-semibold text-[var(--on-accent)] disabled:opacity-40">{(uploading || pendingOutput === "profile-set") ? <LoaderCircle aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" /> : <Check aria-hidden="true" className="h-4 w-4" />}{uploading ? "Menyimpan gambar…" : !state ? "Perbarui perangkat" : deviceState?.calibrationActive ? "Kalibrasi aktif" : !controlsConnected ? "ESP32 offline" : !code ? "Buka akses & status" : alreadyActive ? "Sedang digunakan" : selectionOnly ? `Gunakan ${draft.name}` : "Simpan & gunakan"}</button>
+        <button type="submit" disabled={Boolean(blocked)} className="ml-auto flex min-h-9 w-fit items-center justify-center gap-1.5 rounded-md bg-[var(--action-bg)] px-3 text-[11px] font-semibold text-[var(--on-action)] disabled:bg-[var(--surface-soft)] disabled:text-[var(--muted)]">{(uploading || pendingOutput === "profile-set") ? <LoaderCircle aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" /> : <Check aria-hidden="true" className="h-4 w-4" />}{uploading ? "Menyimpan gambar…" : !state ? "Perbarui perangkat" : deviceState?.calibrationActive ? "Kalibrasi aktif" : !controlsConnected ? "ESP32 offline" : !code ? "Buka akses & status" : alreadyActive ? "Sedang digunakan" : selectionOnly ? `Gunakan ${draft.name}` : "Simpan & gunakan"}</button>
         {(error || issue) && <p role="alert" className="text-xs text-[var(--warning-ink)]">{error || issue}</p>}
         {requested && <p role="status" className="text-xs leading-relaxed text-[var(--muted)]">{controlMessage}</p>}
       </div>
       </fieldset>
     </form>
-
+    </div>
   </dialog>;
 }

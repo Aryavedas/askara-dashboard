@@ -62,7 +62,7 @@ export function ManualControls({ activeOutput, pendingOutput, connected, plants,
                 onClick={() => run(id as Output)}
                 className={`group relative flex min-h-12 w-full items-center gap-3 px-1 py-2 text-left transition-colors ${
                   active
-                    ? "border-[#2D5A3C] bg-[#2D5A3C] text-white"
+                    ? "border-[var(--action-bg)] bg-[var(--action-bg)] text-[var(--on-action)]"
                     : "text-[var(--ink)] enabled:hover:bg-[var(--control-dose-hover)] disabled:cursor-not-allowed disabled:opacity-45"
                 }`}
               >
@@ -71,7 +71,7 @@ export function ManualControls({ activeOutput, pendingOutput, connected, plants,
                   <span
                     className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors ${
                       active
-                        ? "bg-white/15 text-white"
+                        ? "bg-[var(--on-action)]/10 text-[var(--on-action)]"
                         : "text-[var(--accent)]"
                     }`}
                   >
@@ -82,13 +82,13 @@ export function ManualControls({ activeOutput, pendingOutput, connected, plants,
                   <span
                     className={`order-3 ml-auto inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-medium transition-colors ${
                       active
-                        ? "bg-emerald-400/20 text-emerald-200 ring-1 ring-emerald-400/40"
+                        ? "text-[var(--on-action)]"
                         : "text-[var(--muted)]"
                     }`}
                   >
                     <i
                       className={`h-1.5 w-1.5 rounded-md ${
-                        active ? "bg-emerald-300" : "bg-neutral-400"
+                        active ? "bg-[var(--on-action)]" : "bg-neutral-400"
                       }`}
                     />
                     {!connected ? "—" : active ? "ON" : pendingOutput === id ? "Menghubungkan" : "OFF"}
@@ -100,14 +100,14 @@ export function ManualControls({ activeOutput, pendingOutput, connected, plants,
                   <div>
                     <strong
                       className={`block text-xs font-semibold leading-tight ${
-                        active ? "text-white" : "text-[var(--ink)]"
+                        active ? "text-[var(--on-action)]" : "text-[var(--ink)]"
                       }`}
                     >
                       {label}
                     </strong>
                     <small
                       className={`mt-0.5 hidden text-[10px] font-medium min-[720px]:block ${
-                        active ? "text-emerald-100/80" : "text-[var(--muted)]"
+                        active ? "text-[var(--on-action)]/75" : "text-[var(--muted)]"
                       }`}
                     >
                       Relay {pin}
@@ -117,8 +117,8 @@ export function ManualControls({ activeOutput, pendingOutput, connected, plants,
                   <Power
                     className={`hidden min-[720px]:block h-3.5 w-3.5 transition-colors ${
                       active
-                        ? "text-emerald-300"
-                        : "text-neutral-300 group-hover:text-[var(--accent)]"
+                        ? "text-[var(--on-action)]"
+                        : "text-[var(--muted)] group-enabled:group-hover:text-[var(--accent)]"
                     }`}
                   />
                 </div>
@@ -148,15 +148,15 @@ export function ManualControls({ activeOutput, pendingOutput, connected, plants,
                 onClick={() => run(id as Output)}
                 className={`group flex items-center justify-between min-h-11 rounded-md border px-2.5 py-2 min-[720px]:px-3 min-[720px]:py-2.5 text-left transition-all ${
                   active
-                    ? "border-[#2D5A3C] bg-[#2D5A3C] text-white"
-                    : "border-[var(--line)] bg-[var(--control-valve-bg)] text-[var(--ink)] enabled:hover:border-[#2D5A3C]/40 enabled:hover:bg-[var(--control-valve-hover)] disabled:cursor-not-allowed disabled:opacity-45"
+                    ? "border-[var(--action-bg)] bg-[var(--action-bg)] text-[var(--on-action)]"
+                    : "border-[var(--line)] bg-[var(--control-valve-bg)] text-[var(--ink)] enabled:hover:border-[var(--accent)]/40 enabled:hover:bg-[var(--control-valve-hover)] disabled:cursor-not-allowed disabled:opacity-45"
                 }`}
               >
                 <div className="flex items-center gap-2.5">
                   <span
                     className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${
                       active
-                        ? "bg-white/15 text-white"
+                        ? "bg-[var(--on-action)]/10 text-[var(--on-action)]"
                         : "bg-[var(--control-valve-hover)] text-[var(--accent)]"
                     }`}
                   >
@@ -165,14 +165,14 @@ export function ManualControls({ activeOutput, pendingOutput, connected, plants,
                   <div>
                     <strong
                       className={`block text-[11px] font-semibold leading-none ${
-                        active ? "text-white" : "text-[var(--ink)]"
+                        active ? "text-[var(--on-action)]" : "text-[var(--ink)]"
                       }`}
                     >
                       {label}
                     </strong>
                     <small
                       className={`mt-1 block text-[9px] font-medium ${
-                        active ? "text-emerald-100/80" : "text-[var(--muted)]"
+                        active ? "text-[var(--on-action)]/75" : "text-[var(--muted)]"
                       }`}
                     >
                       Pin {pin}
@@ -184,13 +184,13 @@ export function ManualControls({ activeOutput, pendingOutput, connected, plants,
                 <span
                   className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[9px] font-bold uppercase ${
                     active
-                      ? "bg-white/20 text-white"
+                      ? "bg-[var(--on-action)]/10 text-[var(--on-action)]"
                       : "bg-[var(--surface-soft)] text-[var(--muted)]"
                   }`}
                 >
                   <i
                     className={`h-1.5 w-1.5 rounded-md ${
-                      active ? "bg-emerald-300" : "bg-neutral-300"
+                      active ? "bg-[var(--on-action)]" : "bg-neutral-300"
                     }`}
                   />
                   {!connected ? "—" : active ? "ON" : pendingOutput === id ? "Menghubungkan" : "OFF"}
