@@ -38,7 +38,7 @@ export function RollingValue({ value, digits, unit }: { value: number | undefine
 
   return <>
     <div className="mt-2 min-[720px]:mt-4 flex min-h-9 min-[720px]:min-h-10 items-baseline gap-1.5">
-      <strong className="inline-flex h-9 align-bottom text-[24px] min-[720px]:text-[30px] leading-9 font-semibold text-[var(--ink)] tabular-nums">
+      <strong className="inline-flex h-9 align-bottom text-[22px] min-[720px]:text-[30px] leading-9 font-semibold text-[var(--ink)] tabular-nums">
         <span className="sr-only">{currentText}</span>
         {characters.map((character, index) => {
           const oldCharacter = previousCharacters[index] ?? " ";

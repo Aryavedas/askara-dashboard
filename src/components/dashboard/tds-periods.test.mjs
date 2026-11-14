@@ -15,4 +15,14 @@ assert.equal(periods[5].time, "20–24");
 const midnight = tdsPeriods([point("2026-10-29T16:59:00Z", 700), point("2026-10-29T17:00:00Z", 900)]);
 assert.equal(midnight[0].tds, 900);
 assert.equal(midnight[5].tds, undefined);
+const zero = tdsPeriods([point("2026-10-29T13:00:00Z", 0)]);
+assert.equal(zero[5].tds, 0);
+assert.equal(zero[4].tds, undefined);
+const mixed = tdsPeriods([
+  point("2026-10-29T13:00:00Z", 600),
+  { ...point("2026-10-29T13:01:00Z", 800), tdsCalibrated: false },
+  { timestamp: "2026-10-29T13:02:00Z", temperature: 25 },
+]);
+assert.equal(mixed[5].tds, 700);
+assert.equal(mixed[5].calibrated, false);
 console.log("Four-hour WIB periods passed");

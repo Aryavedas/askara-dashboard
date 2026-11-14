@@ -1,22 +1,22 @@
 "use client";
 
 import { Activity, ArrowDownRight, ArrowUpRight, CheckCircle2, Info } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { Reading } from "./use-telemetry";
 import { tdsPeriods } from "./tds-periods";
+import { LEGACY_TARGETS, type PlantProfile } from "@/lib/plant-settings";
 
-const IDEAL_MIN = 750;
-const IDEAL_MAX = 900;
 const formatPpm = (value: number) => Math.round(value).toLocaleString("id-ID");
 
-export function TdsChart({ readings }: { readings: Reading[] }) {
-  const periods = tdsPeriods(readings);
+export function TdsChart({ readings, profile = LEGACY_TARGETS }: { readings: Reading[]; profile?: PlantProfile }) {
+  const IDEAL_MIN = profile.tdsMin;
+  const IDEAL_MAX = profile.tdsMax;
+  const periods = useMemo(() => tdsPeriods(readings), [readings]);
   const history = periods.filter((point): point is typeof point & { tds: number } => point.tds !== undefined);
   const [selection, setSelected] = useState<string | null>(null);
   const selected = history.find(point => point.timestamp === selection) ?? history.at(-1);
-  if (!selected) return <article className="hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 text-xs text-[var(--muted)] md:block">Riwayat TDS muncul setelah ESP32 mengirim data.</article>;
-  const MIN_SCALE = 0;
-  const MAX_SCALE = Math.ceil(Math.max(1000, ...history.map(point => point.tds)) / 100) * 100;
+  if (!selected) return <article className="flex min-h-44 flex-col justify-center rounded-md border border-[var(--line)] bg-[var(--surface)] p-5 min-[1100px]:rounded-none min-[1100px]:border-0 min-[1100px]:p-6"><Activity aria-hidden="true" className="mb-3 h-5 w-5 text-[var(--accent)]" /><h2 className="text-sm font-semibold text-[var(--ink)]">Riwayat nutrisi</h2><p className="mt-1.5 max-w-sm text-xs leading-relaxed text-[var(--muted)]">Grafik akan terisi setelah data diterima. Setiap batang merangkum pembacaan selama 4 jam.</p></article>;
+  const MAX_SCALE = Math.ceil(Math.max(1000, IDEAL_MAX * 1.15, ...history.map(point => point.tds)) / 100) * 100;
 
   const values = history.map((h) => h.tds);
   const avgTds = Math.round(values.reduce((a, b) => a + b, 0) / values.length);
@@ -30,30 +30,29 @@ export function TdsChart({ readings }: { readings: Reading[] }) {
   const isIdeal = selected.tds >= IDEAL_MIN && selected.tds <= IDEAL_MAX;
 
   return (
-    <article className="min-w-0 overflow-hidden hidden md:block rounded-2xl border border-[var(--line)] bg-[var(--surface)] ">
+    <article className="min-w-0 overflow-hidden rounded-md border border-[var(--line)] bg-[var(--surface)] min-[1100px]:rounded-none min-[1100px]:border-0">
       {/* 1. Header & Ringkasan Statistik */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] px-3 py-2.5 min-[720px]:py-3.5 min-[720px]:px-5">
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#2D5A3C]/10 text-[var(--accent)]">
-            <Activity className="h-4 w-4" />
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] bg-[var(--positive-bg)]/30 px-3 py-2.5 min-[720px]:py-3.5 min-[720px]:px-5 min-[1100px]:h-12 min-[1100px]:px-4 min-[1100px]:py-0">
+        <div className="flex items-center gap-2">
+          <span className="flex items-center justify-center text-[var(--accent)]">
+            <Activity aria-hidden="true" className="h-3.5 w-3.5" />
           </span>
-          <div>
+          <div className="min-[1100px]:flex min-[1100px]:items-center min-[1100px]:gap-3">
             <h2 className="text-xs font-semibold tracking-tight text-[var(--ink)]">
               Riwayat TDS
             </h2>
-            <p className="mt-0.5 text-[10px] text-[var(--muted)]">
+            <p className="mt-0.5 text-[10px] text-[var(--muted)] min-[1100px]:mt-0">
               Rata-rata per 4 jam · WIB
             </p>
           </div>
         </div>
 
-        {/* Mini KPI Pills */}
-        <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
-          <div className="rounded-lg border border-[var(--line)]/80 bg-[var(--surface-soft)] px-2.5 py-1">
+        <div className="flex flex-wrap items-center gap-3 text-[10px]">
+          <div className="py-1">
             <span className="text-[var(--muted)]">Rata-rata </span>
             <strong className="font-semibold text-[var(--ink)]">{formatPpm(avgTds)} ppm</strong>
           </div>
-          <div className="hidden rounded-lg border border-[var(--line)]/80 bg-[var(--surface-soft)] px-2.5 py-1 sm:block">
+          <div className="hidden py-1 sm:block">
             <span className="text-[var(--muted)]">Rentang </span>
             <strong className="font-semibold text-[var(--ink)]">
               {formatPpm(minTds)}–{formatPpm(maxTds)}
@@ -62,106 +61,36 @@ export function TdsChart({ readings }: { readings: Reading[] }) {
         </div>
       </div>
 
-      {/* 2. Area Grafik dengan Garis Referensi & Zona Ideal */}
-      <div className="p-3 min-[720px]:p-4 min-[720px]:px-5">
-        <div className="overflow-x-auto">
-        <div className="relative flex h-[144px] min-w-[420px] min-[720px]:h-[196px] gap-2 pt-2 min-[720px]:pt-5">
-          {/* Sumbu Y (Label Kiri) */}
-          <div className="flex flex-col justify-between pb-6 text-right text-[9px] font-medium text-[var(--muted)] select-none">
-            <span>{MAX_SCALE}</span>
-            <span>{Math.round(MAX_SCALE * 2 / 3)}</span>
-            <span>{Math.round(MAX_SCALE / 3)}</span>
-            <span>0</span>
+      <div className="px-3 pb-3 min-[720px]:px-5 min-[720px]:pb-4">
+        <div className="grid grid-cols-[24px_minmax(0,1fr)] gap-2 pt-3">
+          <div aria-hidden="true" className="relative h-28 text-right text-[9px] tabular-nums text-[var(--muted)]/70 min-[720px]:h-36">
+            <span className="absolute right-0 top-5 -translate-y-1/2">{MAX_SCALE}</span>
+            <span className="absolute right-0 top-[calc(50%_+_10px)] -translate-y-1/2">{Math.round(MAX_SCALE / 2)}</span>
+            <span className="absolute bottom-0 right-0 translate-y-1/2">0</span>
           </div>
-
-          {/* Kanvas Bar & Grid */}
-          <div className="relative flex min-w-0 flex-1 items-end gap-2 pb-6">
-            {/* Background Grid Lines */}
-            <div className="pointer-events-none absolute inset-x-0 top-0 bottom-6 flex flex-col justify-between">
-              <div className="border-b border-dashed border-emerald-500/30" />
-              <div className="border-b border-dashed border-[var(--line)]" />
-              <div className="border-b border-dashed border-emerald-500/30" />
-              <div className="border-b border-[var(--line)]" />
-            </div>
-
-            {/* Highlight Zona Ideal (750 - 900 ppm) */}
-            <div
-              className="pointer-events-none absolute inset-x-0 rounded-lg bg-[#2D5A3C]/[0.03]"
-              style={{
-                top: `${((MAX_SCALE - IDEAL_MAX) / (MAX_SCALE - MIN_SCALE)) * 100}%`,
-                bottom: `calc(24px + ${((IDEAL_MIN - MIN_SCALE) / (MAX_SCALE - MIN_SCALE)) * 100}%)`,
-              }}
-            />
-
-            {/* Batang Grafik */}
-            {periods.map((point) => {
-              if (point.tds === undefined) return <div key={point.timestamp} className="relative z-10 flex h-full min-w-0 flex-1 flex-col items-center justify-end" aria-label={`Periode ${point.time} WIB: belum ada data`}><span className="mb-1.5 px-1 py-0.5 text-[10px] text-[var(--muted)]">—</span><span className="w-full max-w-[38px] flex-1 rounded-xl border border-dashed border-[var(--line)]" /><span className="absolute -bottom-5 whitespace-nowrap text-[9px] tabular-nums text-[var(--muted)]">{point.time}</span></div>;
-              const isSelected = selected.timestamp === point.timestamp;
-              const pct = Math.min(
-                100,
-                Math.max(12, ((point.tds - MIN_SCALE) / (MAX_SCALE - MIN_SCALE)) * 100),
-              );
-
-              return (
-                <button
-                  key={point.timestamp}
-                  type="button"
-                  onClick={() => setSelected(point.timestamp)}
-                  aria-label={`Rata-rata TDS periode ${point.time} WIB: ${formatPpm(point.tds)} ppm`}
-                  className="group relative z-10 flex h-full min-w-0 flex-1 flex-col items-center justify-end focus-visible:outline-none"
-                >
-                  {/* Nilai PPM di atas batang */}
-                  <span
-                    className={`mb-1.5 rounded px-1 py-0.5 text-[10px] font-bold transition-all ${
-                      isSelected
-                        ? "bg-[#2D5A3C] text-white "
-                        : "text-[var(--muted)] group-hover:text-[var(--ink)]"
-                    }`}
-                  >
-                    {formatPpm(point.tds)}
-                  </span>
-
-                  {/* Track & Bar */}
-                  <span
-                    className={`relative flex w-full max-w-[38px] flex-1 items-end overflow-hidden rounded-xl p-1 transition-colors ${
-                      isSelected
-                        ? "bg-[#2D5A3C]/12 ring-1 ring-[#2D5A3C]/30"
-                        : "bg-[var(--surface-soft)]/80 group-hover:bg-[var(--line)]/60"
-                    }`}
-                  >
-                    <span
-                      className={`w-full rounded-lg transition-all duration-300 ${
-                        isSelected
-                          ? "bg-[#2D5A3C]"
-                          : "bg-[#65A34E]/75 group-hover:bg-[#2D5A3C]/80"
-                      }`}
-                      style={{ height: `${pct}%` }}
-                    />
-                  </span>
-
-                  {/* Label Jam di Bawah */}
-                  <span
-                    className={`absolute -bottom-5 whitespace-nowrap text-[9px] tabular-nums transition-colors ${
-                      isSelected
-                        ? "font-bold text-[var(--accent)]"
-                        : "font-medium text-[var(--muted)] group-hover:text-[var(--ink)]"
-                    }`}
-                  >
-                    {point.time}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+        <div role="group" aria-label="Riwayat TDS per empat jam" className="relative grid grid-cols-6 gap-2">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-6 top-5 flex flex-col justify-between"><span className="border-t border-[var(--line)]/30" /><span className="border-t border-[var(--line)]/30" /><span className="border-t border-[var(--line)]/60" /></div>
+          {periods.map(point => {
+            const isSelected = selected.timestamp === point.timestamp;
+            const percent = point.tds === undefined ? 0 : Math.min(100, Math.max(0, point.tds / MAX_SCALE * 100));
+            return <div key={point.timestamp} className="relative z-10 min-w-0 text-center">
+              {point.tds === undefined ? <div className="relative h-28 min-[720px]:h-36" aria-label={`Periode ${point.time} WIB: belum ada data`}><span className="absolute inset-x-0 bottom-1 text-[10px] text-[var(--muted)]">—</span></div> : <button type="button" onClick={() => setSelected(point.timestamp)} aria-pressed={isSelected} aria-label={`Rata-rata TDS periode ${point.time} WIB: ${formatPpm(point.tds)} ppm`} className="group relative block h-28 w-full rounded-md focus-visible:outline-2 focus-visible:outline-[var(--accent)] min-[720px]:h-36">
+                <span aria-hidden="true" className="absolute inset-x-0 bottom-0 top-5">
+                  <span className={`absolute bottom-0 left-1/2 w-5 -translate-x-1/2 rounded-md transition-[height,background-color] duration-300 motion-reduce:transition-none min-[720px]:w-7 ${isSelected ? "bg-[var(--accent)]" : "bg-[var(--accent)]/45 group-hover:bg-[var(--accent)]/75"}`} style={{ height: `${percent}%` }} />
+                  <span className={`absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] font-medium tabular-nums ${isSelected ? "text-[var(--accent)]" : "text-[var(--muted)]"}`} style={{ bottom: `calc(${percent}% + 4px)` }}>{formatPpm(point.tds)}</span>
+                </span>
+              </button>}
+              <span className={`mt-2 block h-4 whitespace-nowrap text-[9px] leading-4 tabular-nums min-[720px]:text-[10px] ${isSelected ? "font-semibold text-[var(--accent)]" : "text-[var(--muted)]"}`}>{point.time}</span>
+            </div>;
+          })}
         </div>
-
         </div>
 
         {/* 3. Panel Inspeksi Terintegrasi (Menggantikan Modal Popup yang Mengganggu) */}
-        <div className="mt-2 min-[720px]:mt-3 flex min-w-0 flex-col gap-3 rounded-xl border border-[var(--line)]/80 bg-[var(--surface-soft)]/70 p-3">
+        <div className="mt-4 hidden min-w-0 flex-col gap-3 border-t border-[var(--line)] pt-3 lg:flex">
           <div className="flex min-w-0 items-start gap-3">
-            <div className="flex min-h-11 shrink-0 flex-col items-center justify-center gap-1 rounded-lg bg-[var(--surface)] px-2.5 py-2 text-[var(--accent)] ring-1 ring-[var(--line)]/80">
-              <span className="text-[8px] font-semibold text-[var(--muted)] uppercase">
+            <div className="flex shrink-0 flex-col gap-1 text-[var(--accent)]">
+              <span className="text-[10px] text-[var(--muted)]">
                 Periode WIB
               </span>
               <strong className="whitespace-nowrap text-[11px] font-semibold leading-none tabular-nums">
@@ -204,10 +133,10 @@ export function TdsChart({ readings }: { readings: Reading[] }) {
           {/* Status Badge Kanan */}
           <div className="flex items-center self-start">
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold ${
+              className={`inline-flex items-center gap-1.5 text-[10px] font-medium ${
                 selected.calibrated && isIdeal
-                  ? "border border-emerald-200 bg-[var(--positive-bg)] text-[var(--accent)]"
-                  : "border border-amber-200 bg-[var(--warning-bg)] text-[var(--warning-ink)]"
+                  ? "text-[var(--accent)]"
+                  : "text-[var(--warning-ink)]"
               }`}
             >
               {selected.calibrated && isIdeal ? (
@@ -219,7 +148,7 @@ export function TdsChart({ readings }: { readings: Reading[] }) {
             </span>
           </div>
         </div>
-        <p className="mt-2 text-[10px] leading-relaxed text-[var(--muted)]">Rata-rata sampel per menit hari ini · WIB. Periode kosong belum memiliki data.</p>
+        <p className="mt-2 hidden text-[10px] leading-relaxed text-[var(--muted)] lg:block">Rata-rata sampel per menit hari ini · WIB. Periode kosong belum memiliki data.</p>
       </div>
     </article>
   );

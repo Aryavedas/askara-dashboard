@@ -5,6 +5,7 @@ import { supabase } from "./supabase";
 import { parseReading, parseSupabaseReading, type Reading } from "./telemetry-reading";
 import { mergeHistory, todayStart } from "./telemetry-history";
 import { MQTT_ROOT, parseDeviceState, type DeviceState, type Output } from "@/lib/mqtt-protocol";
+import type { PlantState, ProfileUpdate } from "@/lib/plant-settings";
 export type { Reading } from "./telemetry-reading";
 
 export function useTelemetry() {
@@ -18,6 +19,7 @@ export function useTelemetry() {
   const [pendingOutput, setPendingOutput] = useState<string | null>(null);
   const [controlMessage, setControlMessage] = useState("");
   const pending = useRef<{ id: string; sentAt: number } | null>(null);
+  const pendingOutputRef = useRef<Output | null>(null);
   const online = useRef(false);
   const sending = useRef(false);
 
@@ -29,12 +31,13 @@ export function useTelemetry() {
     let lastTelemetryReceivedAt = 0;
     let stateTimestamp = 0;
     let stateReceivedAt = 0;
+    let latestPlants: PlantState | undefined;
     function updateConnection() {
       const fresh = mqttConnected && Date.now() - lastTelemetryReceivedAt < 20000;
       online.current = mqttConnected && Date.now() - stateReceivedAt < 20000;
       setConnected(fresh);
       setControlsConnected(online.current);
-      if (pending.current && Date.now() - pending.current.sentAt > 4000) {
+      if (pending.current && Date.now() - pending.current.sentAt > (pendingOutputRef.current?.startsWith("cal-") || pendingOutputRef.current?.startsWith("mode-") || pendingOutputRef.current === "profile-set" ? 12000 : 4000)) {
         pending.current = null;
         sending.current = false;
         setPendingOutput(null);
@@ -73,7 +76,7 @@ export function useTelemetry() {
           });
         });
         client.on("message", (topic, payload, packet) => {
-          if (stopped || payload.length > 4096) return;
+          if (stopped || payload.length > 8192) return;
           try {
             if (topic.endsWith("/availability")) {
               if (payload.toString() === "offline") { lastTelemetryReceivedAt = 0; stateReceivedAt = 0; updateConnection(); }
@@ -88,11 +91,14 @@ export function useTelemetry() {
               lastTimestamp = timestamp;
               if (!packet.retain) lastTelemetryReceivedAt = Date.now();
               setReading(next);
-              setLiveHistory(previous => previous.at(-1)?.timestamp === next.timestamp ? previous : [...previous.slice(-29), next]);
-              setHistory(previous => mergeHistory([...previous, next], todayStart()));
+              if (!next.calibration?.active) {
+                setLiveHistory(previous => previous.at(-1)?.timestamp === next.timestamp ? previous : [...previous.slice(-29), next]);
+                setHistory(previous => mergeHistory([...previous, next], todayStart()));
+              }
             } else if (topic.endsWith("/state")) {
-              const state = parseDeviceState(data);
+              const state = parseDeviceState(data, latestPlants);
               if (state && state.timestamp >= stateTimestamp) {
+                latestPlants = state.plants;
                 stateTimestamp = state.timestamp;
                 if (!packet.retain) stateReceivedAt = Date.now();
                 setDeviceState(state);
@@ -102,8 +108,8 @@ export function useTelemetry() {
                 pending.current = null;
                 sending.current = false;
                 setPendingOutput(null);
-                setControlMessage(data.status === "completed" ? "Selesai · dikonfirmasi ESP32." : `Ditolak ESP32: ${typeof data.reason === "string" ? data.reason : "periksa perangkat"}`);
-              } else if (data.status === "running") setControlMessage("Relay aktif · dikonfirmasi ESP32.");
+                setControlMessage(data.status === "completed" ? (typeof data.reason === "string" && data.reason ? data.reason : "Selesai · dikonfirmasi ESP32.") : `Ditolak ESP32: ${typeof data.reason === "string" ? data.reason : "periksa perangkat"}`);
+              } else if (data.status === "running") setControlMessage(pendingOutputRef.current?.startsWith("cal-") ? "Memeriksa pembacaan di ESP32…" : "Relay aktif · dikonfirmasi ESP32.");
             }
             updateConnection();
           } catch { /* Abaikan paket yang tidak sesuai protokol. */ }
@@ -120,16 +126,17 @@ export function useTelemetry() {
     return () => { stopped = true; online.current = false; clearInterval(timer); client?.end(true); };
   }, []);
 
-  async function sendCommand(output: Output, code: string) {
+  async function sendCommand(output: Output, code: string, settings?: ProfileUpdate) {
     if (!online.current || (sending.current && output !== "stop")) return;
     if (!code) { setControlMessage("Masukkan kode akses kontrol dahulu."); return; }
     const id = crypto.randomUUID().replaceAll("-", "");
     pending.current = { id, sentAt: Date.now() };
     sending.current = true;
+    pendingOutputRef.current = output;
     setPendingOutput(output);
     setControlMessage("Mengirim · menunggu konfirmasi ESP32…");
     try {
-      const response = await fetch("/api/control", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${code}` }, body: JSON.stringify({ id, output }), signal: AbortSignal.timeout(10000) });
+      const response = await fetch("/api/control", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${code}` }, body: JSON.stringify({ id, output, ...(settings ? { settings } : {}) }), signal: AbortSignal.timeout(10000) });
       const result = await response.json();
       if (!response.ok && pending.current?.id === id) {
         if (response.status !== 502) {

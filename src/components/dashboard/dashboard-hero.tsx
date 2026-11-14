@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { CloudMoon, CloudSun, Droplets, MapPin, Wind } from "lucide-react";
+import { CloudMoon, CloudSun, Droplets, MapPin, Radio, WifiOff, Wind } from "lucide-react";
 import { useEffect, useState } from "react";
 import { heroImageAt, timePeriodAt } from "./hero-image";
 
@@ -13,15 +13,11 @@ const weatherLabel: Record<number, string> = {
   81: "Hujan Lokal", 82: "Hujan Lebat", 95: "Badai Petir",
 };
 
-export function DashboardHero() {
+export function DashboardHero({ connected = false, timestamp }: { connected?: boolean; timestamp?: string }) {
   const [now, setNow] = useState<Date | null>(null);
   const heroImage = now ? heroImageAt(now) : "/greenhouse-hero-wide-pagi.png";
-  const [weather, setWeather] = useState({
-    temp: 28,
-    condition: "Memuat cuaca",
-    humidity: 65,
-    windSpeed: 12,
-  });
+  const [weather, setWeather] = useState<{ temp: number; condition: string; humidity: number; windSpeed: number } | null>(null);
+  const [weatherUnavailable, setWeatherUnavailable] = useState(false);
 
   useEffect(() => {
     const updateTime = () => setNow(new Date());
@@ -36,17 +32,19 @@ export function DashboardHero() {
         const response = await fetch(
           `https://api.open-meteo.com/v1/forecast?latitude=${DEMANGAN.latitude}&longitude=${DEMANGAN.longitude}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=Asia%2FJakarta`,
         );
-        if (!response.ok) return;
+        if (!response.ok) throw new Error("Weather unavailable");
 
         const { current } = await response.json();
+        if (![current?.temperature_2m, current?.relative_humidity_2m, current?.weather_code, current?.wind_speed_10m].every(value => typeof value === "number" && Number.isFinite(value))) throw new Error("Invalid weather");
         setWeather({
           temp: Math.round(current.temperature_2m),
           condition: weatherLabel[current.weather_code] ?? "Cuaca berubah",
           humidity: current.relative_humidity_2m,
           windSpeed: Math.round(current.wind_speed_10m),
         });
+        setWeatherUnavailable(false);
       } catch {
-        // Nilai awal tetap tampil jika API cuaca tidak dapat dihubungi.
+        setWeatherUnavailable(true);
       }
     };
 
@@ -67,7 +65,7 @@ export function DashboardHero() {
 
   return (
     <section
-      className="relative mb-2 flex min-h-32 items-end justify-end overflow-hidden rounded-2xl border border-[var(--line)] p-2.5 min-[720px]:mb-3 min-[720px]:min-h-52.5 min-[720px]:rounded-3xl min-[720px]:p-4"
+      className="relative mb-3 flex min-h-32 items-end justify-between gap-2 overflow-hidden rounded-md border border-[var(--line)] p-2.5 min-[720px]:mb-5 min-[720px]:min-h-52.5 min-[720px]:rounded-md min-[720px]:p-4"
       aria-label="Ilustrasi dan status iklim greenhouse hidroponik"
     >
       {/* Background Ilustrasi Utuh Tanpa Overlay Gelap */}
@@ -81,10 +79,20 @@ export function DashboardHero() {
         sizes="(min-width: 1024px) 1080px, 100vw"
       />
 
-      {/* Compact Floating Badge di Pojok Kanan Bawah (Mobile & Desktop) */}
-      <div className="relative z-10 flex flex-col items-end gap-1.5">
+      <span role="status" className="absolute right-2.5 top-2.5 z-10 inline-flex items-center gap-1 rounded-md bg-[var(--surface)]/90 px-2 py-1 text-[9px] font-medium text-[var(--ink)] sm:hidden"><span aria-hidden="true" className={`h-1.5 w-1.5 rounded-md ${connected ? "bg-[var(--accent)]" : "bg-neutral-400"}`} />{connected ? "Online" : "Offline"}</span>
+      <div className="relative z-10 hidden max-w-[42%] rounded-md border border-[var(--line)]/60 bg-[var(--surface)]/85 px-3 py-2 text-[var(--ink)] backdrop-blur-md sm:block">
+        <p role="status" className="flex items-center gap-1 text-[9px] font-medium sm:text-xs">{connected ? <Radio aria-hidden="true" className="h-3 w-3 shrink-0 text-[var(--accent)]" /> : <WifiOff aria-hidden="true" className="h-3 w-3 shrink-0 text-[var(--muted)]" />}{connected ? "Perangkat terhubung" : timestamp ? "Perangkat offline" : "Menunggu ESP32"}</p>
+        <p className="mt-0.5 text-[8px] leading-relaxed text-[var(--muted)] sm:text-[10px]">{connected ? "Data langsung dari tandon" : timestamp ? "Pembacaan terakhir" : "Menunggu data dari tandon"}</p>
+        {timestamp && <time dateTime={timestamp} className="mt-1 block whitespace-nowrap text-[8px] tabular-nums text-[var(--muted)] sm:text-[10px]">{new Date(timestamp).toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", second: "2-digit" })} WIB</time>}
+      </div>
+      <div className="absolute bottom-2.5 right-2.5 z-10 rounded-md border border-[var(--line)]/60 bg-[var(--surface)]/85 px-2.5 py-1.5 text-[var(--ink)] backdrop-blur-md sm:hidden">
+        <p className="flex items-center justify-end gap-1 text-[8px] text-[var(--muted)]"><MapPin aria-hidden="true" className="h-2.5 w-2.5" />Demangan{today ? ` · ${today}` : ""}</p>
+        <div className="mt-1 flex items-center gap-1.5"><WeatherIcon aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--accent)]" /><strong className="text-base font-semibold leading-none">{weather ? `${weather.temp}°C` : "—°C"}</strong><span className="max-w-24 truncate text-[10px] text-[var(--accent)]" title={weatherUnavailable ? "Cuaca belum diperbarui" : weather?.condition}>{weatherUnavailable ? "Belum diperbarui" : weather?.condition ?? "Memuat cuaca"}</span></div>
+        <div className="mt-1 flex items-center justify-end gap-2.5 text-[9px] text-[var(--muted)]"><span className="flex items-center gap-1" title="Kelembapan udara"><Droplets aria-hidden="true" className="h-2.5 w-2.5" />{weather?.humidity ?? "—"}%</span><span className="flex items-center gap-1" title="Kecepatan angin"><Wind aria-hidden="true" className="h-2.5 w-2.5" />{weather?.windSpeed ?? "—"} km/j</span></div>
+      </div>
+      <div className="relative z-10 ml-auto hidden flex-col items-end gap-1.5 sm:flex">
         {/* Kapsul Kecil Lokasi & Tanggal */}
-        <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)]/60 bg-[var(--surface)]/80 px-2.5 py-0.5 text-[10px] font-medium text-[var(--ink)] backdrop-blur-md">
+        <div className="inline-flex items-center gap-1.5 rounded-md border border-[var(--line)]/60 bg-[var(--surface)]/80 px-2.5 py-0.5 text-[10px] font-medium text-[var(--ink)] backdrop-blur-md">
           <MapPin className="h-2.5 w-2.5 text-[var(--accent)]" />
           <span>Demangan</span>
           {today && (
@@ -96,32 +104,32 @@ export function DashboardHero() {
         </div>
 
         {/* Kapsul Utama Data Cuaca */}
-        <div className="flex items-center flex-wrap justify-end gap-x-2 gap-y-1 rounded-xl border border-[var(--line)]/70 bg-[var(--surface)]/85 px-3 py-1.5 text-[var(--ink)] backdrop-blur-md min-[720px]:gap-3.5 min-[720px]:px-3.5 min-[720px]:py-2">
+        <div className="flex items-center flex-wrap justify-end gap-x-2 gap-y-1 rounded-md border border-[var(--line)]/70 bg-[var(--surface)]/85 px-3 py-1.5 text-[var(--ink)] backdrop-blur-md min-[720px]:gap-3.5 min-[720px]:px-3.5 min-[720px]:py-2">
           {/* Suhu & Kondisi */}
           <div className="flex items-center gap-2">
             <WeatherIcon className="h-4 w-4 shrink-0 text-[var(--accent)] min-[720px]:h-5 min-[720px]:w-5" />
             <div className="flex items-baseline gap-1.5">
               <span className="text-base font-bold leading-none tracking-tight text-[var(--ink)] min-[720px]:text-xl">
-                {weather.temp}°C
+                {weather ? `${weather.temp}°C` : "—°C"}
               </span>
               <span className="text-[11px] font-medium text-[var(--accent)] min-[720px]:text-xs">
-                {weather.condition}
+                {weatherUnavailable ? "Cuaca belum diperbarui" : weather?.condition ?? "Memuat cuaca"}
               </span>
             </div>
           </div>
 
           {/* Divider */}
-          <div className="h-3.5 w-px bg-neutral-300/80" />
+          <div className="hidden h-3.5 w-px bg-neutral-300/80 sm:block" />
 
           {/* Kelembapan & Angin */}
           <div className="flex items-center gap-2 text-[10px] font-medium text-[var(--muted)] min-[720px]:gap-2.5 min-[720px]:text-[11px]">
             <span className="flex items-center gap-0.5" title="Kelembapan Udara">
               <Droplets className="h-3 w-3 text-[var(--accent)]" />
-              {weather.humidity}%
+              {weather?.humidity ?? "—"}%
             </span>
             <span className="flex items-center gap-0.5" title="Kecepatan Angin">
               <Wind className="h-3 w-3 text-[var(--muted)]" />
-              {weather.windSpeed} km/j
+              {weather?.windSpeed ?? "—"} km/j
             </span>
           </div>
         </div>

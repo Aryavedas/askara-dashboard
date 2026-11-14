@@ -1,7 +1,9 @@
+import { parsePlantState, type PlantState } from "./plant-settings.ts";
+
 export const MQTT_ROOT = "aksara/esp32-01";
-export const OUTPUTS = ["a", "b", "up", "down", "valve-in", "valve-out", "stop", "auto-on", "auto-off"] as const;
+export const OUTPUTS = ["a", "b", "up", "down", "valve-in", "valve-out", "stop", "auto-on", "auto-off", "cal-start", "cal-end", "cal-ph401", "cal-ph686", "cal-ph918", "cal-tds500", "cal-tds1000", "profile-set", "mode-auto", "mode-manual"] as const;
 export type Output = typeof OUTPUTS[number];
-export type DeviceState = { timestamp: number; activeOutput: string | null; autoFillEnabled: boolean; fillTimedOut: boolean };
+export type DeviceState = { timestamp: number; activeOutput: string | null; autoFillEnabled: boolean; fillTimedOut: boolean; calibrationActive?: boolean; plants?: PlantState };
 
 export function validCommand(value: unknown): value is { id: string; output: Output } {
   if (!value || typeof value !== "object") return false;
@@ -9,11 +11,17 @@ export function validCommand(value: unknown): value is { id: string; output: Out
   return typeof data.id === "string" && /^[a-f0-9]{32}$/.test(data.id) && OUTPUTS.includes(data.output as Output);
 }
 
-export function parseDeviceState(value: unknown): DeviceState | null {
+export function parseDeviceState(value: unknown, previousPlants?: PlantState): DeviceState | null {
   if (!value || typeof value !== "object") return null;
   const data = value as Record<string, unknown>;
   if (typeof data.timestamp !== "number" || !Number.isFinite(data.timestamp) || data.timestamp <= 0 || data.timestamp > 8640000000000000 ||
       typeof data.autoFillEnabled !== "boolean" || typeof data.fillTimedOut !== "boolean" ||
+      (data.calibrationActive !== undefined && typeof data.calibrationActive !== "boolean") ||
       (data.activeOutput !== null && !OUTPUTS.slice(0, 6).some(output => output === data.activeOutput))) return null;
+  if (data.plants !== undefined) {
+    const plants = parsePlantState(data.plants, previousPlants);
+    if (!plants) return null;
+    return { ...data, plants } as DeviceState;
+  }
   return data as DeviceState;
 }

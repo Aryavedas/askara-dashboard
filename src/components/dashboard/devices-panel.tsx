@@ -1,4 +1,6 @@
-import type { SmartNavigate } from "./smart-navigation";
+import { useState } from "react";
+import type { DeviceState, Output } from "@/lib/mqtt-protocol";
+import { DeviceDetails } from "./device-details";
 import type { Reading } from "./use-telemetry";
 
 function Hardware({ kind }: { kind: string }) {
@@ -21,7 +23,8 @@ function Hardware({ kind }: { kind: string }) {
   </svg>;
 }
 
-export function DevicesPanel({ reading, connected, simulated, onNavigate, highlighted }: { highlighted?: string; onNavigate: SmartNavigate; simulated: boolean; reading: Reading | null; connected: boolean }) {
+export function DevicesPanel({ reading, connected, controlsConnected, simulated, highlighted, deviceState, pendingOutput, controlMessage, sendCommand, operatorCode, onRequestAccess }: { operatorCode: string; onRequestAccess: () => void; highlighted?: string; simulated: boolean; reading: Reading | null; connected: boolean; controlsConnected: boolean; deviceState: DeviceState | null; pendingOutput: string | null; controlMessage: string; sendCommand: (output: Output, code: string) => void }) {
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const devices = [
     { key: "esp32", name: "ESP32", description: "Pengendali utama", pin: "I²C · GPIO21 / 22", metric: simulated ? "Simulasi" : connected ? "Data diterima" : "Belum terhubung" },
     { key: "tds", name: "TDS", description: "Sensor kepekatan nutrisi", pin: "ADS1115 · A1", metric: reading?.tds !== undefined ? `${reading.tds.toFixed(0)} ppm` : "— ppm" },
@@ -29,11 +32,9 @@ export function DevicesPanel({ reading, connected, simulated, onNavigate, highli
     { key: "temperature", name: "DS18B20", description: "Sensor suhu air", pin: "GPIO4 · D4", metric: reading?.temperature !== undefined ? `${reading.temperature.toFixed(1)} °C` : "— °C" },
     { key: "relay", name: "Pompa & Relay", description: "Empat kanal pompa dosis", pin: "Relay · IN5–IN8", metric: "A · B · pH Up · pH Down" },
   ];
-  return <section aria-label="Perangkat sistem" className="grid grid-cols-2 gap-2 min-[720px]:gap-2.5 lg:grid-cols-3">{devices.map(device => <button type="button" id={`device-${device.key}`} key={device.name} onClick={() => onNavigate(device.key === "relay" ? { tab: "home", target: "control-a", message: "Pilih pompa yang ingin kamu atur: A, B, pH Up, atau pH Down." } : { tab: "data", target: device.key === "esp32" ? "telemetry-status" : `data-${device.key}`, message: device.key === "esp32" ? "Status ESP32 dan waktu pembaruan terakhir ada di sini." : `Ini riwayat ${device.name}. Area hijau di grafik menunjukkan rentang acuannya.` })} style={highlighted === `device-${device.key}` ? { outline: "2px solid var(--accent)", outlineOffset: 4 } : undefined} className="text-left transition-colors hover:border-[#2D5A3C] focus-visible:outline-[var(--accent)] overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)]">
-    <div className="relative h-40 bg-[var(--surface-soft)]/70 sm:h-52">
-      <div className="absolute inset-x-2.5 top-2.5 flex flex-col items-start gap-1 text-[9px] sm:flex-row sm:items-center sm:justify-between"><span className="rounded-full border border-[var(--line)] bg-[var(--surface)] px-2 py-1 text-[var(--muted)]">{device.name === "Pompa & Relay" ? "Status belum tersedia" : simulated ? "Simulasi" : connected ? "Data diterima" : "Menunggu ESP32"}</span><span className="font-mono text-[var(--muted)]">{device.pin}</span></div>
-      <div className="absolute inset-x-0 top-12 bottom-9"><Hardware kind={device.name} /></div>
-      <span className="absolute bottom-2.5 left-2.5 right-2.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 py-1 text-[10px] font-semibold text-[var(--accent)]">{device.metric}</span>
-    </div><div className="border-t border-[var(--line)] px-2.5 py-2 min-[720px]:px-3 min-[720px]:py-2.5"><h2 className="text-sm font-semibold text-[var(--ink)]">{device.name}</h2><p className="mt-1 text-xs text-[var(--muted)]">{device.description}</p><span className="mt-2 block text-[10px] font-medium text-[var(--accent)]">{device.key === "relay" ? "Lihat kontrol" : "Lihat data sensor"} →</span></div>
-  </button>)}</section>;
+  const selected = devices.find(device => device.key === selectedKey);
+  return <><section aria-label="Perangkat sistem" className="divide-y divide-[var(--line)] overflow-hidden rounded-md border border-[var(--line)] bg-[var(--surface)]">{devices.map(device => <button type="button" id={`device-${device.key}`} key={device.name} aria-haspopup="dialog" onClick={() => setSelectedKey(device.key)} style={highlighted === `device-${device.key}` ? { outline: "2px solid var(--accent)", outlineOffset: 4 } : undefined} className="flex w-full items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-[var(--surface-soft)] focus-visible:outline-[var(--accent)] min-[720px]:gap-5 min-[720px]:px-5">
+    <div className="relative h-20 w-20 shrink-0 sm:h-24 sm:w-24 rounded-md bg-[var(--surface-soft)]/70"><div className="absolute inset-1"><Hardware kind={device.name} /></div></div>
+    <div className="min-w-0 flex-1 min-[720px]:grid min-[720px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] min-[720px]:items-center min-[720px]:gap-4"><div><h2 className="text-xs font-semibold text-[var(--ink)] sm:text-sm">{device.name}</h2><p className="mt-1 text-[11px] text-[var(--muted)] sm:text-xs">{device.description}</p><p className="mt-1 text-[10px] text-[var(--muted)]">{device.pin}</p></div><div><p className="mt-1 text-xs font-medium text-[var(--accent)]">{device.metric}</p><p className="mt-1 hidden text-[10px] text-[var(--muted)] min-[720px]:block">{device.key === "relay" ? "Status belum tersedia" : simulated ? "Simulasi" : connected ? "Data diterima" : "Menunggu ESP32"}</p></div><span className="mt-2 block text-[10px] font-medium text-[var(--accent)] min-[720px]:mt-0">{device.key === "ph" || device.key === "tds" ? "Detail & kalibrasi" : "Informasi komponen"} →</span></div>
+  </button>)}</section>{selected && <DeviceDetails operatorCode={operatorCode} onRequestAccess={onRequestAccess} key={selected.key} device={selected} reading={reading} connected={controlsConnected && connected} deviceState={deviceState} pendingOutput={pendingOutput} controlMessage={controlMessage} onRun={sendCommand} onClose={() => setSelectedKey(null)} />}</>;
 }

@@ -1,16 +1,20 @@
-import { useState } from "react";
 import type { Output } from "@/lib/mqtt-protocol";
-import { Minus, Plus, Power, SlidersHorizontal } from "lucide-react";
+import { activePlant, type PlantState, type ProfileUpdate, type PlantProfile } from "@/lib/plant-settings";
+import { LockKeyhole, Minus, Plus, Power, SlidersHorizontal } from "lucide-react";
 import { dosingOutputs } from "./data";
 
 type ManualControlsProps = {
+  operatorCode: string;
+  onRequestAccess: () => void;
+  onChangeMode: (mode: PlantProfile["mode"]) => void;
+  plants?: PlantState;
+  calibrationActive?: boolean;
   highlighted?: string;
   activeOutput: string | null;
   pendingOutput: string | null;
   connected: boolean;
-  autoFillEnabled: boolean;
   controlMessage: string;
-  onRun: (id: Output, code: string) => void;
+  onRun: (id: Output, code: string, settings?: ProfileUpdate) => void;
 };
 
 const mainValves = [
@@ -18,51 +22,33 @@ const mainValves = [
   { id: "valve-out", label: "Kurangi Air", pin: "IN2", icon: Minus },
 ];
 
-export function ManualControls({ activeOutput, pendingOutput, connected, autoFillEnabled, controlMessage, onRun, highlighted }: ManualControlsProps) {
-  const [code, setCode] = useState("");
-  const isBusy = !connected || Boolean(pendingOutput) || !code;
+export function ManualControls({ activeOutput, pendingOutput, connected, plants, controlMessage, onRun, highlighted, operatorCode: code, onRequestAccess, onChangeMode, calibrationActive = false }: ManualControlsProps) {
+  const isBusy = !connected || Boolean(pendingOutput) || calibrationActive;
+  function run(output: Output) { if (!code) { onRequestAccess(); return; } onRun(output, code); }
+  const profile = activePlant(plants);
+  const manualBusy = isBusy || profile?.mode === "automatic";
+  const activeMode = connected && (profile?.mode === "manual" || plants?.armed) ? profile?.mode : undefined;
 
   return (
-    <article className="overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)]">
-      {/* Header Panel */}
-      <div className="flex items-center justify-between border-b border-[var(--line)] bg-[var(--positive-bg)]/55 px-3 py-2.5 min-[720px]:px-4 min-[720px]:py-3">
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-6 w-6 min-[720px]:h-8 min-[720px]:w-8 items-center justify-center rounded-lg bg-[var(--control-dose-hover)] text-[var(--accent)]">
-            <SlidersHorizontal className="h-4 w-4" />
-          </span>
-          <div>
-            <h2 className="text-xs font-semibold tracking-tight text-[var(--ink)]">
-              Kontrol manual
-            </h2>
-            <p className="mt-0.5 text-[10px] text-[var(--muted)]">
-              Pulsa 2 detik · status dari ESP32
-            </p>
-          </div>
-        </div>
+    <article aria-label="Pusat kendali tandon" className="overflow-hidden rounded-md border border-[var(--line)] bg-[var(--surface)] min-[1100px]:rounded-none min-[1100px]:border-0 min-[1100px]:border-l min-[1100px]:border-[var(--line)]">
+      <div className="flex items-center justify-between border-b border-[var(--line)] bg-[var(--positive-bg)]/30 px-3 py-1 min-[720px]:px-4 min-[1100px]:h-12 min-[1100px]:py-0">
+        <h2 className="flex items-center gap-2 text-xs font-semibold text-[var(--ink)]"><SlidersHorizontal aria-hidden="true" className="h-3.5 w-3.5 text-[var(--accent)]" />Kontrol</h2>
+        <button type="button" aria-haspopup="dialog" onClick={onRequestAccess} className="flex min-h-8 items-center gap-1.5 text-[11px] font-medium text-[var(--accent)]"><LockKeyhole aria-hidden="true" className="h-3.5 w-3.5" />Akses & status</button>
       </div>
-
-      <div className="space-y-2 border-b border-[var(--line)] px-3 py-2.5">
-        <label className="block text-[11px] text-[var(--muted)]">Kode akses kontrol
-          <input type="password" autoComplete="off" value={code} onChange={event => setCode(event.target.value)} placeholder="Akses operator" className="mt-1 block w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 py-2 text-xs text-[var(--ink)]" />
-        </label>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={!connected || !code} onClick={() => onRun("stop", code)} className="rounded-lg border border-[var(--line)] px-3 py-2 text-xs font-semibold text-[var(--ink)] disabled:opacity-40">Hentikan semua</button>
-          <button type="button" disabled={isBusy} onClick={() => onRun(autoFillEnabled ? "auto-off" : "auto-on", code)} className="rounded-lg border border-[var(--line)] px-3 py-2 text-xs text-[var(--ink)] disabled:opacity-40">Isi otomatis: {connected ? autoFillEnabled ? "ON" : "OFF" : "—"}</button>
-        </div>
-        <p role="status" className="text-[11px] text-[var(--muted)]">{controlMessage || (connected ? "Siap. Kontrol manual menonaktifkan pengisian otomatis." : "Kontrol terkunci · menunggu ESP32.")}</p>
-      </div>
+      <div className="border-b border-[var(--line)] px-3 py-1 min-[720px]:px-4"><div className="flex items-center justify-between gap-3"><span className="text-[11px] text-[var(--muted)]">Mode</span><div role="group" aria-label="Mode kendali tandon" className="inline-flex items-center gap-3">{(["manual", "automatic"] as const).map(mode => <button type="button" key={mode} aria-pressed={activeMode === mode} disabled={isBusy || !profile} onClick={() => onChangeMode(mode)} className={`h-7 min-h-0 bg-transparent px-1 text-[10px] font-medium transition-colors disabled:opacity-60 ${activeMode === mode ? "text-[var(--accent)]" : "text-[var(--muted)]"}`}>{mode === "manual" ? "Manual" : "Otomatis"}</button>)}</div></div>{profile?.mode === "automatic" && <p role="status" className="mt-2 text-[10px] leading-relaxed text-[var(--muted)]">{plants?.armed ? plants.reason : "Otomatis dijeda."}</p>}</div>
+      {controlMessage && <p role="status" className="px-4 pt-2 text-[10px] leading-relaxed text-[var(--muted)]">{controlMessage}</p>}
       {/* Bagian 1: Dosing Pumps (Pompa Nutrisi / pH) */}
-      <div className="bg-[var(--control-dose-bg)]/55 p-2.5 min-[720px]:p-3">
+      <div className="px-3 py-2.5 min-[720px]:px-4">
         <div className="mb-2 flex items-center justify-between px-0.5">
-          <span className="text-[10px] font-semibold tracking-wider text-[var(--muted)] uppercase">
-            Pompa Dosing
+          <span className="text-[10px] font-medium text-[var(--muted)]">
+            Pompa nutrisi & pH
           </span>
           <span className="text-[10px] font-medium text-[var(--muted)]">
             {!connected ? "Offline" : ["a", "b", "up", "down"].includes(activeOutput ?? "") ? "Sedang memompa…" : pendingOutput ? "Menghubungkan…" : "Siaga"}
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="divide-y divide-[var(--line)]">
           {dosingOutputs.map(({ id, label, pin, icon: OutputIcon }) => {
             const active = activeOutput === id;
 
@@ -72,21 +58,21 @@ export function ManualControls({ activeOutput, pendingOutput, connected, autoFil
                 id={`control-${id}`}
                 style={highlighted === `control-${id}` ? { outline: "2px solid var(--accent)", outlineOffset: 4, scrollMargin: 100 } : undefined}
                 type="button"
-                disabled={isBusy}
-                onClick={() => onRun(id as Output, code)}
-                className={`group relative flex flex-col justify-between rounded-xl border p-2.5 min-[720px]:p-3 text-left transition-all ${
+                disabled={manualBusy}
+                onClick={() => run(id as Output)}
+                className={`group relative flex min-h-12 w-full items-center gap-3 px-1 py-2 text-left transition-colors ${
                   active
                     ? "border-[#2D5A3C] bg-[#2D5A3C] text-white"
-                    : "border-[var(--line)]/90 bg-[var(--control-dose-bg)] text-[var(--ink)] hover:border-[#2D5A3C]/40 hover:bg-[var(--control-dose-hover)] disabled:cursor-not-allowed disabled:opacity-45"
+                    : "text-[var(--ink)] enabled:hover:bg-[var(--control-dose-hover)] disabled:cursor-not-allowed disabled:opacity-45"
                 }`}
               >
                 {/* Baris Atas: Ikon & Badge ON/OFF */}
-                <div className="flex w-full items-center justify-between gap-2">
+                <div className="contents">
                   <span
-                    className={`flex h-6 w-6 min-[720px]:h-8 min-[720px]:w-8 items-center justify-center rounded-lg transition-colors ${
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors ${
                       active
                         ? "bg-white/15 text-white"
-                        : "bg-[var(--surface)] text-[var(--accent)] ring-1 ring-[var(--line)]/70 group-hover:bg-[var(--control-dose-hover)]"
+                        : "text-[var(--accent)]"
                     }`}
                   >
                     <OutputIcon className="h-4 w-4" />
@@ -94,14 +80,14 @@ export function ManualControls({ activeOutput, pendingOutput, connected, autoFil
 
                   {/* Indikator Sakelar ON / OFF */}
                   <span
-                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold tracking-wide uppercase transition-colors ${
+                    className={`order-3 ml-auto inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-medium transition-colors ${
                       active
                         ? "bg-emerald-400/20 text-emerald-200 ring-1 ring-emerald-400/40"
-                        : "bg-[var(--line)]/70 text-[var(--muted)]"
+                        : "text-[var(--muted)]"
                     }`}
                   >
                     <i
-                      className={`h-1.5 w-1.5 rounded-full ${
+                      className={`h-1.5 w-1.5 rounded-md ${
                         active ? "bg-emerald-300" : "bg-neutral-400"
                       }`}
                     />
@@ -110,7 +96,7 @@ export function ManualControls({ activeOutput, pendingOutput, connected, autoFil
                 </div>
 
                 {/* Baris Bawah: Nama Output & Pin Relay */}
-                <div className="mt-1.5 min-[720px]:mt-3 flex items-end justify-between">
+                <div className="order-2 flex flex-1 items-center justify-between">
                   <div>
                     <strong
                       className={`block text-xs font-semibold leading-tight ${
@@ -120,7 +106,7 @@ export function ManualControls({ activeOutput, pendingOutput, connected, autoFil
                       {label}
                     </strong>
                     <small
-                      className={`mt-0.5 block text-[10px] font-medium ${
+                      className={`mt-0.5 hidden text-[10px] font-medium min-[720px]:block ${
                         active ? "text-emerald-100/80" : "text-[var(--muted)]"
                       }`}
                     >
@@ -143,9 +129,9 @@ export function ManualControls({ activeOutput, pendingOutput, connected, autoFil
       </div>
 
       {/* Bagian 2: Main Solenoid Valves (Aliran Air Utama) */}
-      <div className="border-t border-[var(--line)] bg-[var(--control-valve-panel)] p-2.5 min-[720px]:p-3">
-        <span className="mb-2 block px-0.5 text-[10px] font-semibold tracking-wider text-[var(--muted)] uppercase">
-          Katup Aliran Utama
+      <div className="border-t border-[var(--line)] bg-[var(--control-valve-panel)] px-3 py-2.5 min-[720px]:p-3">
+        <span className="mb-2 block px-0.5 text-[10px] font-medium text-[var(--muted)]">
+          Aliran air
         </span>
 
         <div className="grid grid-cols-2 gap-2">
@@ -158,17 +144,17 @@ export function ManualControls({ activeOutput, pendingOutput, connected, autoFil
                 id={`control-${id}`}
                 style={highlighted === `control-${id}` ? { outline: "2px solid var(--accent)", outlineOffset: 4, scrollMargin: 100 } : undefined}
                 type="button"
-                disabled={isBusy}
-                onClick={() => onRun(id as Output, code)}
-                className={`group flex items-center justify-between min-h-11 rounded-xl border px-2.5 py-2 min-[720px]:px-3 min-[720px]:py-2.5 text-left transition-all ${
+                disabled={manualBusy}
+                onClick={() => run(id as Output)}
+                className={`group flex items-center justify-between min-h-11 rounded-md border px-2.5 py-2 min-[720px]:px-3 min-[720px]:py-2.5 text-left transition-all ${
                   active
                     ? "border-[#2D5A3C] bg-[#2D5A3C] text-white"
-                    : "border-[var(--line)] bg-[var(--control-valve-bg)] text-[var(--ink)] hover:border-[#2D5A3C]/40 hover:bg-[var(--control-valve-hover)] disabled:cursor-not-allowed disabled:opacity-45"
+                    : "border-[var(--line)] bg-[var(--control-valve-bg)] text-[var(--ink)] enabled:hover:border-[#2D5A3C]/40 enabled:hover:bg-[var(--control-valve-hover)] disabled:cursor-not-allowed disabled:opacity-45"
                 }`}
               >
                 <div className="flex items-center gap-2.5">
                   <span
-                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${
                       active
                         ? "bg-white/15 text-white"
                         : "bg-[var(--control-valve-hover)] text-[var(--accent)]"
@@ -203,7 +189,7 @@ export function ManualControls({ activeOutput, pendingOutput, connected, autoFil
                   }`}
                 >
                   <i
-                    className={`h-1.5 w-1.5 rounded-full ${
+                    className={`h-1.5 w-1.5 rounded-md ${
                       active ? "bg-emerald-300" : "bg-neutral-300"
                     }`}
                   />

@@ -1,4 +1,7 @@
+import { parseCalibration, type Calibration } from "../../lib/calibration.ts";
+
 export type Reading = {
+  calibration?: Calibration;
   ph?: number;
   tds?: number;
   temperature?: number;
@@ -17,6 +20,7 @@ export function parseReading(value: unknown): Reading | null {
     return typeof n === "number" && Number.isFinite(n) && n >= min && n <= max ? n : undefined;
   };
   return {
+    calibration: parseCalibration(data.calibration),
     ph: data.phCalibrated === false ? undefined : number("ph", 0, 14),
     tds: number("tds", 0, 10000),
     temperature: number("temperature", -55, 125),

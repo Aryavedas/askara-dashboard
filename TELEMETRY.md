@@ -59,21 +59,47 @@ Firmware: salin `mqtt_config.example.h` menjadi `mqtt_config.h`, isi `MQTT_URI` 
 
 Firmware menolak tanda tangan salah, perintah retained/kedaluwarsa/sebelum boot, duplikat, paket terlalu besar, output tidak dikenal, dan durasi di luar 100–2.000 ms. Cache ID tidak menggusur perintah yang belum kedaluwarsa. Mode manual dibatasi satu output sekaligus. Web tidak mengulang perintah otomatis setelah timeout.
 
-Tombol A/B/Up/Down/Isi/Kurangi menjalankan pulsa 2 detik. Kontrol manual menghentikan isi otomatis; aktifkan lagi lewat tombol Isi otomatis atau `isi auto`. Air masuk ditolak jika penuh atau posisi pelampung belum diketahui. Valve keluar dan pompa dosis hanya pulsa manual, belum ada dosing otomatis. Koneksi MQTT putus saat pulsa: output manual dimatikan; koneksi macet dibatasi timer lokal 2 detik. `stop` menghentikan seluruh output dan isi otomatis. Perintah serial dan web berbagi kunci pengendali sehingga tidak saling menimpa.
+Tombol A/B/Up/Down/Isi/Kurangi menjalankan pulsa manual 2 detik. Panel Kontrol membuka kode operator dan pengisian otomatis dalam popup. Kontrol manual menjeda otomatis tanaman dan menghentikan isi otomatis; aktifkan lagi melalui profil tanaman atau pengisian saja lewat popup/`isi auto`. Air masuk ditolak jika penuh atau posisi pelampung belum diketahui. Valve keluar tetap manual. Koneksi MQTT putus saat pulsa: output manual dimatikan; koneksi macet dibatasi timer lokal 2 detik. `stop` menghentikan seluruh output dan isi otomatis. Perintah serial dan web berbagi kunci pengendali sehingga tidak saling menimpa.
 
 Live berumur lebih dari 20 detik tidak dianggap online. Kontrol membutuhkan state MQTT terbaru; stop tetap tersedia saat uji debit serial menahan sampling sensor. Web menampilkan “Menunggu” sampai ESP32 membalas; timeout tidak ditampilkan sebagai sukses. Bacaan terakhir tetap bisa terlihat dengan label tidak terbaru, bukan angka nol buatan.
 
 ## Pemetaan tetap
 
-- IN1 air masuk GPIO25; IN2 air keluar GPIO26.
+- IN1 air masuk GPIO15; IN2 air keluar GPIO2 (sesuai PCB terbaru).
 - IN5 A GPIO16; IN6 B GPIO17; IN7 pH Up GPIO18; IN8 pH Down GPIO19.
 - Float GPIO27–GND, INPUT_PULLUP. Angkat penuh dan ketik `level full` jika posisi belum disimpan.
 - ADS1115 SDA21/SCL22; pH A0 melalui pembagi 20k/10k (×3); TDS A1; suhu GPIO4.
 
-Kalibrasi Preferences dipertahankan. Isi otomatis lokal tetap bekerja tanpa MQTT: rendah 1 detik → IN1 ON, penuh → OFF, batas sementara 30 detik → terkunci. Setelah restart, mode isi otomatis kembali aktif jika posisi penuh tersimpan. Batas pengisian belum disesuaikan dengan debit air nyata.
+Kalibrasi Preferences dipertahankan. Isi otomatis yang sudah diaktifkan tetap bekerja lokal tanpa MQTT: rendah 1 detik → IN1 ON, penuh → OFF, batas waktu profil (default 30 detik) → terkunci. Setelah restart, profil aktif dan target tetap diingat, tetapi semua output dan otomatis dijeda sampai operator mengaktifkan kembali. Batas pengisian belum disesuaikan dengan debit air nyata.
 
 Skema Supabase tidak berubah: `device_telemetry` + trigger arsip `sensor_readings`, RLS baca publik/perangkat tunggal. Retensi otomatis dan CSV belum ditambahkan.
 
 ## Pemeriksaan
+
+### Profil tanaman
+
+Menu Tanaman menampilkan kartu terpisah. Popup mengedit nama, foto, target pH/TDS/suhu, skala ppm, volume tandon, dan batas pulsa. Mode Manual/Otomatis hanya ada di pusat Kontrol pada Beranda. Popup Akses operator memuat kode, pilihan isi air/nutrisi/pH otomatis, dan Hentikan semua. Pompa manual dikunci saat mode otomatis dipilih. Kode operator hanya disimpan dalam memori sesi halaman dan digunakan bersama popup Tanaman.
+
+`profile-set`, `mode-auto`, dan `mode-manual` memakai topic command yang sama, durasi nol dan `settings` berupa string JSON `{revision, profile}`. HMAC menambahkan string persis tersebut: `id|output|0|expiresAt|settings`. Perintah mode hanya boleh menyasar profil aktif, dan hanya mengubah mode/pilihan otomatis tanpa mengubah target. Perintah profil mempertahankan mode dan pilihan otomatis pusat kontrol; mengganti tanaman tidak menyalakan ulang otomatis yang sedang dijeda. ESP32 menolak revisi yang tidak cocok, profil tidak valid, atau penyimpanan gagal. ACK completed hanya setelah profil tersimpan atomik di Preferences `plant-cfg/profiles`. `state.plants` membawa revisi, profil aktif, hingga 8 profil, mode yang diminta, armed, dan alasan aktivitas. Snapshot lengkap retained QoS1 dikirim saat perubahan, reconnect, dan setiap 60 detik; heartbeat 4 detik non-retained hanya membawa metadata. Browser menggabungkan heartbeat dengan profil dari revisi yang sama untuk menghemat lalu lintas. Semua browser mengikuti state yang dikonfirmasi ESP32; tidak ada sukses optimistis atau ACL tambahan.
+
+Target Beranda/Data dan navigasi kontrol mengikuti profil aktif; riwayat lama dibandingkan dengan acuan profil saat ini. Supabase tetap mengarsip sensor seperti sebelumnya. Profil awal Kangkung mengikuti proyek; Selada memakai acuan OSU yang ditautkan di popup.
+
+Foto dikompresi dan dipotong 4:3 di browser, dikirim ke `/api/plants/image` dengan kode operator dan pemeriksaan same-origin. Server membatasi 1 MB, memeriksa signature JPG/PNG/WebP, dan menyimpan di bucket publik `plant-images` menggunakan `SUPABASE_URL`/`SUPABASE_SECRET_KEY` yang sudah ada. Bucket dibuat saat unggahan pertama. ESP32 hanya menyimpan URL foto, bukan file. Mengganti/menghapus foto pada profil tidak menghapus objek lama dari Storage; pembersihan objek tak terpakai belum otomatis.
+
+Dosing memakai pulsa pendek berdasarkan batas atas spesifikasi pompa 100 mL/menit; UI menampilkan rentang estimasi 19–100 mL/menit tanpa input debit. Ini tidak memastikan volume aktual atau rasio A:B aktual. Selisih ppm bukan konversi langsung ke mL. ESP32 menambah A, menunggu pencampuran, menambah B, menunggu lagi, lalu menilai sensor baru. Koreksi pH memilih satu arah. TDS tinggi ditahan untuk koreksi air manual. Suhu dipantau sebagai batas kerja; tidak ada aktuator suhu.
+
+Dosing otomatis memerlukan waktu valid, sensor terbaru ≤12 detik, kalibrasi relevan valid, air penuh, suhu dalam acuan, dan MQTT terhubung. Setiap gangguan mematikan pompa dosis dan memulai kembali waktu pencampuran. Durasi pulsa 0,1–2 detik, jeda minimal 60 detik (default 180), dan anggaran harian per pompa dibatasi. Anggaran A+B dicadangkan dan ditulis ke Preferences sebelum relay dinyalakan, tetap dihitung jika proses dibatalkan, dan memakai hari UTC tanpa reset saat jam mundur. Kontrol manual/kalibrasi/stop menjeda otomatis sampai Otomatis dipilih kembali di pusat Kontrol; restart juga menjeda.
+
+Firmware lama tetap terbaca, tetapi menu menampilkan profil contoh dan menonaktifkan penerapan sampai firmware baru mengirim `state.plants`. Upload firmware dan deploy web diperlukan untuk aktivasi penuh. Pengujian host/kompilasi tidak membuktikan debit pompa, pencampuran, atau aliran fisik.
+
+### Kalibrasi web
+
+Halaman Perangkat membuka detail lokal untuk semua komponen. pH/TDS menyediakan antarmuka kalibrasi lewat perintah bertanda tangan `cal-start`, `cal-end`, `cal-ph401`, `cal-ph686`, `cal-ph918`, `cal-tds500`, dan `cal-tds1000` pada topic command yang sama. Durasi perintah ini nol; TTL tetap 10 detik. Tidak perlu topic/ACL baru.
+
+Upload firmware terbaru dan deploy web sebelum digunakan. Firmware lama tetap bisa dipantau/dikontrol; tombol kalibrasi dikunci jika payload kalibrasi belum diterima. `state.calibrationActive` mengunci kontrol; `telemetry.calibration` membawa tegangan mentah, titik tersimpan, dan kestabilan. Titik disimpan atomik sebagai satu blob Preferences `sensor-cal/webPoints`; nilai legacy dimigrasikan saat pertama kali menyimpan. Serial Monitor tetap dapat digunakan di luar sesi web.
+
+Mode kalibrasi menghentikan semua output dan isi otomatis, menolak perintah pompa selama sesi, dan berakhir setelah 120 detik tanpa perintah atau saat MQTT putus. Pengisian otomatis tidak dilanjutkan sendiri. Pembacaan buffer tidak dimasukkan ke grafik/arsip selama sesi. Kembalikan probe ke tandon sebelum mengakhiri sesi. Menutup dialog tidak mengakhiri sesi secara otomatis.
+
+Penyimpanan menunggu tiga pembacaan (interval 4 detik), rentang pH Po maksimal 0,015 V atau TDS A1 maksimal 0,01 V, serta rentang sampel dalam pembacaan yang sama. TDS memerlukan suhu valid. Ini pemeriksaan kestabilan sinyal, bukan deteksi probe terendam atau verifikasi jenis buffer. Urutan titik pH yang bertentangan dan titik TDS terbalik ditolak. ACK `completed` baru dikirim sesudah penulisan Preferences berhasil; web tidak menyimpan sukses palsu secara lokal.
 
 `npm run lint`, `npm run build`, dan `node --experimental-strip-types src/lib/mqtt-command.test.mjs`. Tes firmware pada folder `tests/` memakai compiler C++ host; compile Arduino dengan board `esp32:esp32:esp32`. Setelah broker diisi, uji data 4 detik, ACK kontrol, stop, float penuh, kehilangan jaringan, serta arsip ketika browser ditutup. Jangan menganggap build lokal sebagai bukti relay fisik/deployment berhasil.

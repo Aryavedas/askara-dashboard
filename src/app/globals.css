@@ -6,6 +6,13 @@
     scroll-padding-top: 4rem;
   }
 
+  :where(button, a, input, select, summary):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  button, a, input { -webkit-tap-highlight-color: transparent; }
+
   @media (prefers-reduced-motion: reduce) {
     html {
       scroll-behavior: auto;
@@ -62,6 +69,7 @@
   animation: tab-panel-enter 300ms cubic-bezier(.22, 1, .36, 1) both;
 }
 
+
 @media (prefers-reduced-motion: reduce) {
   .tab-panel-enter { animation: none; }
 }
@@ -76,6 +84,7 @@
   --ink: #20362a;
   --muted: #65746a;
   --accent: #2d5a3c;
+  --on-accent: #ffffff;
   --positive-bg: #edf5ef;
   --warning-bg: #fff6e6;
   --warning-ink: #905511;
@@ -110,6 +119,7 @@
   --ink: #e0e0e0;
   --muted: #b3b3b3;
   --accent: #a8c9af;
+  --on-accent: #173526;
   --positive-bg: #26392d;
   --warning-bg: #403522;
   --warning-ink: #edc58c;

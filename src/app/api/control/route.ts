@@ -22,7 +22,7 @@ export async function POST(request: Request) {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > 1024) { await reader.cancel(); return Response.json({ error: "Perintah terlalu besar." }, { status: 413 }); }
+      if (size > 2048) { await reader.cancel(); return Response.json({ error: "Perintah terlalu besar." }, { status: 413 }); }
       body += decoder.decode(value, { stream: true });
     }
     body += decoder.decode();
