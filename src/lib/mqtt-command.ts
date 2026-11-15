@@ -18,6 +18,13 @@ export function signCommand(value: unknown, secret: string, now = Date.now()) {
     if ((value.output === "mode-auto" && update.profile.mode !== "automatic") || (value.output === "mode-manual" && update.profile.mode !== "manual")) return null;
     settings = JSON.stringify(update);
   }
+  if (value.output === "cal-tdsref") {
+    const input = (value as Record<string, unknown>).settings;
+    if (!input || typeof input !== "object") return null;
+    const ppm = (input as Record<string, unknown>).referencePpm;
+    if (typeof ppm !== "number" || !Number.isFinite(ppm) || ppm <= 0 || ppm >= 500) return null;
+    settings = JSON.stringify({ referencePpm: ppm });
+  }
   const command = { id: value.id, output: value.output, durationMs: ["stop", "auto-on", "auto-off", "profile-set", "mode-auto", "mode-manual"].includes(value.output) || value.output.startsWith("cal-") ? 0 : 2000, expiresAt: now + 10000, ...(settings ? { settings } : {}) };
   const canonical = `${command.id}|${command.output}|${command.durationMs}|${command.expiresAt}${settings ? `|${settings}` : ""}`;
   return { ...command, signature: createHmac("sha256", secret).update(canonical).digest("hex") };

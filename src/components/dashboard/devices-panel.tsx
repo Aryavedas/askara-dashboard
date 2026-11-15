@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { DeviceState, Output } from "@/lib/mqtt-protocol";
+import type { DeviceState, Output, CommandSettings } from "@/lib/mqtt-protocol";
 import { DeviceDetails } from "./device-details";
 import type { Reading } from "./use-telemetry";
 
@@ -23,7 +23,7 @@ function Hardware({ kind }: { kind: string }) {
   </svg>;
 }
 
-export function DevicesPanel({ reading, connected, controlsConnected, simulated, highlighted, deviceState, pendingOutput, controlMessage, sendCommand, operatorCode, onRequestAccess }: { operatorCode: string; onRequestAccess: () => void; highlighted?: string; simulated: boolean; reading: Reading | null; connected: boolean; controlsConnected: boolean; deviceState: DeviceState | null; pendingOutput: string | null; controlMessage: string; sendCommand: (output: Output, code: string) => void }) {
+export function DevicesPanel({ reading, connected, controlsConnected, simulated, highlighted, deviceState, pendingOutput, controlMessage, sendCommand, operatorCode, onRequestAccess }: { operatorCode: string; onRequestAccess: () => void; highlighted?: string; simulated: boolean; reading: Reading | null; connected: boolean; controlsConnected: boolean; deviceState: DeviceState | null; pendingOutput: string | null; controlMessage: string; sendCommand: (output: Output, code: string, settings?: CommandSettings) => void }) {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const devices = [
     { key: "esp32", name: "ESP32", description: "Pengendali utama", pin: "I²C · GPIO21 / 22", metric: simulated ? "Simulasi" : connected ? "Data diterima" : "Belum terhubung" },

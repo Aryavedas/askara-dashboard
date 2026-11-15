@@ -1,6 +1,7 @@
 export type Calibration = {
   active: boolean;
   tdsModel?: string;
+  tdsReferencePpm?: number | null;
   tdsReferenceVoltage?: number | null;
   phVoltage: number | null;
   tdsVoltage: number | null;
@@ -18,5 +19,6 @@ export function parseCalibration(value: unknown): Calibration | undefined {
   if (typeof data.active !== "boolean" || typeof data.phStable !== "boolean" || typeof data.tdsStable !== "boolean" || !liveVoltage(data.phVoltage) || !liveVoltage(data.tdsVoltage) ||
       !Array.isArray(data.ph) || data.ph.length !== 3 || !data.ph.every(voltage) || !Array.isArray(data.tds) || data.tds.length !== 2 || !data.tds.every(voltage)) return;
   if (data.tdsReferenceVoltage !== undefined && !voltage(data.tdsReferenceVoltage)) return;
+  if (data.tdsReferencePpm != null && (typeof data.tdsReferencePpm !== "number" || !Number.isFinite(data.tdsReferencePpm) || data.tdsReferencePpm <= 0 || data.tdsReferencePpm >= 500)) return;
   return { ...data, phStable: data.phStable && data.phVoltage !== null && data.phVoltage > 0, tdsStable: data.tdsStable && data.tdsVoltage !== null && data.tdsVoltage > 0 } as Calibration;
 }

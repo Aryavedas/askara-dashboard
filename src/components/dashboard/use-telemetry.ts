@@ -4,8 +4,8 @@ import type { MqttClient } from "mqtt";
 import { supabase } from "./supabase";
 import { parseReading, parseSupabaseReading, type Reading } from "./telemetry-reading";
 import { mergeHistory, todayStart } from "./telemetry-history";
-import { MQTT_ROOT, parseDeviceState, type DeviceState, type Output } from "@/lib/mqtt-protocol";
-import type { PlantState, ProfileUpdate } from "@/lib/plant-settings";
+import { MQTT_ROOT, parseDeviceState, type DeviceState, type Output, type CommandSettings } from "@/lib/mqtt-protocol";
+import type { PlantState } from "@/lib/plant-settings";
 export type { Reading } from "./telemetry-reading";
 
 export function useTelemetry() {
@@ -126,7 +126,7 @@ export function useTelemetry() {
     return () => { stopped = true; online.current = false; clearInterval(timer); client?.end(true); };
   }, []);
 
-  async function sendCommand(output: Output, code: string, settings?: ProfileUpdate) {
+  async function sendCommand(output: Output, code: string, settings?: CommandSettings) {
     if (!online.current || (sending.current && output !== "stop")) return;
     if (!code) { setControlMessage("Masukkan kode akses kontrol dahulu."); return; }
     const id = crypto.randomUUID().replaceAll("-", "");
