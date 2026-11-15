@@ -19,10 +19,11 @@ export function parseReading(value: unknown): Reading | null {
     const n = data[key];
     return typeof n === "number" && Number.isFinite(n) && n >= min && n <= max ? n : undefined;
   };
+  const calibration = parseCalibration(data.calibration);
   return {
-    calibration: parseCalibration(data.calibration),
+    calibration,
     ph: data.phCalibrated === false ? undefined : number("ph", 0, 14),
-    tds: number("tds", 0, 10000),
+    tds: calibration && (calibration.tdsVoltage === null || calibration.tdsVoltage < 0) ? undefined : number("tds", 0, 10000),
     temperature: number("temperature", -55, 125),
     waterFull: typeof data.waterFull === "boolean" ? data.waterFull : undefined,
     phCalibrated: data.phCalibrated === true,

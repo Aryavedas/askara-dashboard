@@ -94,6 +94,14 @@ Firmware lama tetap terbaca, tetapi menu menampilkan profil contoh dan menonakti
 
 ### Kalibrasi web
 
+TDS langsung memakai koreksi proporsional setelah satu titik (500 atau 1.000 ppm) tersimpan. Setelah kedua titik tersedia, pembacaan pada rentang 500–1.000 memakai interpolasi dua titik. Di bawah 500, koreksi proporsional titik 500 dipertahankan agar garis dua titik tidak diekstrapolasi dengan offset negatif. Ini mengasumsikan nol pembacaan dasar mewakili nol konduktivitas; akurasi rentang rendah perlu diverifikasi dengan standar tambahan atau alat pembanding. Status `tdsCalibrated` dan izin dosing otomatis tetap memerlukan kedua titik valid; satu titik hanya membantu pemeriksaan sementara.
+
+Tegangan TDS negatif tidak dianggap sebagai 0 ppm: web menyembunyikan angka yang tidak valid, dan ESP32 mengirim pembacaan tidak tersedia serta menahan dosing TDS sampai sinyal kembali valid. Titik kalibrasi tersimpan tetap dipertahankan.
+
+Kalibrasi TDS memakai dua standar 500/1.000 ppm dan satu pembanding air keran nominal 265 ppm (nilai tengah 250–280 yang dipilih operator). Percobaan nol -0,2531 V dihentikan. `cal-tds265` menyimpan pembacaan stabil saat tombol Keran · 265 dipilih, bukan menggunakan tegangan lama atau menganggap probe kering sebagai air 0 ppm. Simpan dua standar dahulu, kemudian titik keran. Tidak ada topic/ACL baru.
+
+Pembanding disimpan terpisah di Preferences `tdsLowRef`, terikat pada pasangan base 500/1.000; perubahan pasangan standar menonaktifkan pembanding sampai disimpan kembali. Struktur `webPoints` dan titik pH/500/1.000 tidak berubah. Interpolasi bertahap memetakan base keran ke 265, base standar ke 500/1.000; di bawah pembanding digunakan gain melalui origin tanpa offset negatif. Ini penyesuaian terhadap alat pembanding, bukan bukti akurasi independen. Firmware mengirim model `tap-reference-265-v3`, `tdsReferenceVoltage`, base mentah, serta `tdsSignalValid`; sinyal negatif tidak digunakan untuk dosing.
+
 Halaman Perangkat membuka detail lokal untuk semua komponen. pH/TDS menyediakan antarmuka kalibrasi lewat perintah bertanda tangan `cal-start`, `cal-end`, `cal-ph401`, `cal-ph686`, `cal-ph918`, `cal-tds500`, dan `cal-tds1000` pada topic command yang sama. Durasi perintah ini nol; TTL tetap 10 detik. Tidak perlu topic/ACL baru.
 
 Upload firmware terbaru dan deploy web sebelum digunakan. Firmware lama tetap bisa dipantau/dikontrol; tombol kalibrasi dikunci jika payload kalibrasi belum diterima. `state.calibrationActive` mengunci kontrol; `telemetry.calibration` membawa tegangan mentah, titik tersimpan, dan kestabilan. Titik disimpan atomik sebagai satu blob Preferences `sensor-cal/webPoints`; nilai legacy dimigrasikan saat pertama kali menyimpan. Serial Monitor tetap dapat digunakan di luar sesi web.

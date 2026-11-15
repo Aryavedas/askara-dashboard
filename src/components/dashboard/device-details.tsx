@@ -40,14 +40,14 @@ export function DeviceDetails({ device, reading, connected, deviceState, pending
   const calibration = reading?.calibration;
   const active = connected && deviceState?.calibrationActive === true;
   const stable = active && Boolean(isPh ? calibration?.phStable : calibration?.tdsStable);
-  const points = isPh ? ["4,01", "6,86", "9,18"] : ["500", "1.000"];
-  const commands: Output[] = isPh ? ["cal-ph401", "cal-ph686", "cal-ph918"] : ["cal-tds500", "cal-tds1000"];
-  const saved = isPh ? calibration?.ph : calibration?.tds;
+  const points = isPh ? ["4,01", "6,86", "9,18"] : ["500", "1.000", "Keran · 265"];
+  const commands: Output[] = isPh ? ["cal-ph401", "cal-ph686", "cal-ph918"] : ["cal-tds500", "cal-tds1000", "cal-tds265"];
+  const saved = isPh ? calibration?.ph : [...(calibration?.tds ?? [null, null]), calibration?.tdsReferenceVoltage ?? null];
   const voltage = isPh ? calibration?.phVoltage : calibration?.tdsVoltage;
   const signalInvalid = voltage == null || voltage <= 0;
   const calibrationIssue = !connected ? "Perangkat belum terhubung." : !calibration ? "Data kalibrasi belum diterima." : voltage == null ? "Pembacaan sensor belum tersedia." : voltage <= 0 ? `Sinyal ${isPh ? "pH" : "TDS"} belum valid. Periksa sambungan ${isPh ? "A0" : "A1"} dan GND.` : null;
   const busy = Boolean(pendingOutput);
-  const unavailable = !connected || !calibration || busy;
+  const unavailable = !connected || !calibration || busy || (!isPh && selected === 2 && calibration.tdsModel !== "tap-reference-265-v3");
   function run(output: Output) { if (!code) { onRequestAccess(); return; } setRequested(true); setConfirmed(false); onRun(output, code); }
 
   useEffect(() => {
