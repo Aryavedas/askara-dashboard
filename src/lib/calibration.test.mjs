@@ -42,3 +42,6 @@ for (const referencePpm of [undefined, "278", 0, -1, 500, Infinity, NaN]) {
 }
 assert.notEqual(signCommand({ id: "a".repeat(32), output: "cal-tdsref", settings: { referencePpm: 250 } }, "test-key", 1000).signature,
   signCommand({ id: "a".repeat(32), output: "cal-tdsref", settings: { referencePpm: 278 } }, "test-key", 1000).signature);
+
+assert.equal(parseCalibration({ ...sample, phStable: false, phReady: true }).phReady, true);
+assert.equal(parseCalibration({ ...sample, phReady: "true" }), undefined);
