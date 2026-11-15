@@ -114,3 +114,6 @@ TDS menunggu tiga pembacaan (interval 4 detik), rentang median dan seluruh sampe
 
 
 Khusus pH, `calibration.phReady` menandakan median 101 sampel valid dari sesi aktif tersedia untuk penyimpanan manual. `phStable` tetap melaporkan kestabilan tetapi tidak lagi mengunci Simpan pada perangkat terbaru. Pengguna memilih buffer dan mengonfirmasi probe; ESP tetap memvalidasi titik, menolak sampel sesi lama/tegangan tidak valid, dan menyimpan median terbaru, bukan bacaan ADC tunggal. Tidak ada klaim akurasi hanya dari ACK penyimpanan. TDS tetap memerlukan jendela stabil. Upload ESP dan deploy web diperlukan; web tetap memakai phStable pada program perangkat lama.
+
+
+`cal-phreset` memulai ulang titik pH saja dalam sesi kalibrasi aktif. Web menampilkan Ulang kalibrasi pH dengan konfirmasi eksplisit jika `phResetSupported` tersedia. Perintah tetap memakai autentikasi operator, HMAC dan TTL; tidak memerlukan stabilitas atau tegangan valid karena tidak mengambil sampel. ESP menyimpan snapshot dengan hanya ph401/ph686/ph918 menjadi NAN secara atomik melalui webPoints; seluruh titik TDS dan pembanding tdsLowRef tetap utuh. Kegagalan tulis mempertahankan kalibrasi aktif. Titik baru lalu dibandingkan hanya dengan titik yang disimpan sesudah reset; perlindungan titik bertentangan tetap berlaku.

@@ -21,7 +21,7 @@ assert.equal(parseCalibration({ ...sample, tds: [-0.254, null] }), undefined);
 assert.equal(parseCalibration({ ...sample, tdsVoltage: -7 }), undefined);
 assert.equal(parseDeviceState({ timestamp: 1000, activeOutput: null, autoFillEnabled: false, fillTimedOut: false, calibrationActive: "true" }), null);
 for (const value of [null, {}, { ...sample, active: "true" }, { ...sample, phVoltage: Infinity }, { ...sample, ph: [1, 2] }, { ...sample, tds: ["0.7", null] }]) assert.equal(parseCalibration(value), undefined);
-for (const output of ["cal-start", "cal-end", "cal-ph401", "cal-ph686", "cal-ph918", "cal-tds500", "cal-tds1000"]) {
+for (const output of ["cal-start", "cal-end", "cal-ph401", "cal-ph686", "cal-ph918", "cal-phreset", "cal-tds500", "cal-tds1000"]) {
   const command = signCommand({ id: "a".repeat(32), output }, "test-key", 1000);
   assert.equal(command.durationMs, 0);
   assert.equal(command.expiresAt, 11000);
@@ -45,3 +45,6 @@ assert.notEqual(signCommand({ id: "a".repeat(32), output: "cal-tdsref", settings
 
 assert.equal(parseCalibration({ ...sample, phStable: false, phReady: true }).phReady, true);
 assert.equal(parseCalibration({ ...sample, phReady: "true" }), undefined);
+
+assert.equal(parseCalibration({ ...sample, phResetSupported: true }).phResetSupported, true);
+assert.equal(parseCalibration({ ...sample, phResetSupported: "true" }), undefined);

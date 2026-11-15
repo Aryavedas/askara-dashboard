@@ -33,6 +33,7 @@ export function DeviceDetails({ device, reading, connected, deviceState, pending
   const [selected, setSelected] = useState(device.key === "ph" ? 1 : 0);
   const [referencePpm, setReferencePpm] = useState("");
   const [confirmed, setConfirmed] = useState(false);
+  const [resetConfirm, setResetConfirm] = useState(false);
   const [requested, setRequested] = useState(false);
   const [view, setView] = useState("calibration");
   const isPh = device.key === "ph";
@@ -52,7 +53,7 @@ export function DeviceDetails({ device, reading, connected, deviceState, pending
   const busy = Boolean(pendingOutput);
   const unavailable = !connected || !calibration || busy;
   const referenceUnsupported = !isPh && selected === 2 && calibration?.tdsModel !== "tap-reference-input-v4";
-  function run(output: Output) { if (!code) { onRequestAccess(); return; } setRequested(true); setConfirmed(false); onRun(output, code, output === "cal-tdsref" ? { referencePpm: Number(referencePpm) } : undefined); }
+  function run(output: Output) { if (!code) { onRequestAccess(); return; } setRequested(true); setConfirmed(false); setResetConfirm(false); onRun(output, code, output === "cal-tdsref" ? { referencePpm: Number(referencePpm) } : undefined); }
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -82,6 +83,7 @@ export function DeviceDetails({ device, reading, connected, deviceState, pending
             {active ? <>
               <label className="flex min-h-11 items-center gap-2 text-[11px] leading-relaxed"><input type="checkbox" checked={confirmed} onChange={event => setConfirmed(event.target.checked)} className="h-4 w-4 shrink-0 accent-[var(--accent)]" /><span>Probe sudah di {!isPh && selected === 2 ? "air keran yang sama dengan pengukuran alat genggam" : <>{isPh ? "buffer pH" : "larutan"} {points[selected]}{isPh ? "" : " ppm"}</>}.</span></label>
             </> : null}
+            {isPh && active && calibration?.phResetSupported && <div className="flex flex-wrap items-center justify-end gap-3 text-[11px]">{resetConfirm ? <><span className="text-[var(--muted)]">Hapus tiga titik pH? TDS tetap tersimpan.</span><button type="button" disabled={busy} onClick={() => setResetConfirm(false)} className="min-h-9 px-2">Batal</button><button type="button" disabled={unavailable} onClick={() => run("cal-phreset")} className="min-h-9 rounded-md bg-[var(--action-bg)] px-3 font-medium text-[var(--on-action)] disabled:opacity-40">Hapus titik pH</button></> : <button type="button" disabled={busy} onClick={() => setResetConfirm(true)} className="min-h-9 font-medium text-[var(--accent)] disabled:opacity-40">Ulang kalibrasi pH</button>}</div>}
             {requested && <p role="status" className="text-[11px] leading-relaxed text-[var(--muted)]">{controlMessage || "Menunggu konfirmasi ESP32…"}</p>}
           </section>
           <section hidden={view !== "saved"} aria-label="Titik kalibrasi tersimpan"><h3 className="text-xs font-semibold sm:text-sm">Titik tersimpan</h3><dl className="mt-3 divide-y divide-[var(--line)]">{points.map((point, index) => <div key={point} className="flex items-center justify-between gap-3 py-3 text-xs"><dt>{isPh ? "pH" : "TDS"} {point}{isPh ? "" : index === 2 ? calibration?.tdsReferencePpm != null ? ` · ${calibration.tdsReferencePpm} ppm` : "" : " ppm"}</dt><dd className="flex items-center gap-1.5 tabular-nums text-[var(--muted)]">{saved?.[index] != null && <Check aria-hidden="true" className="h-3.5 w-3.5 text-[var(--accent)]" />}{!calibration ? "Belum diterima" : saved?.[index] == null ? "Belum disimpan" : `${saved[index]!.toFixed(4)} V`}</dd></div>)}</dl></section>

@@ -1,7 +1,7 @@
 import { parsePlantState, type PlantState } from "./plant-settings.ts";
 
 export const MQTT_ROOT = "aksara/esp32-01";
-export const OUTPUTS = ["a", "b", "up", "down", "valve-in", "valve-out", "stop", "auto-on", "auto-off", "cal-start", "cal-end", "cal-ph401", "cal-ph686", "cal-ph918", "cal-tds500", "cal-tds1000", "cal-tdsref", "profile-set", "mode-auto", "mode-manual"] as const;
+export const OUTPUTS = ["a", "b", "up", "down", "valve-in", "valve-out", "stop", "auto-on", "auto-off", "cal-start", "cal-end", "cal-ph401", "cal-ph686", "cal-ph918", "cal-phreset", "cal-tds500", "cal-tds1000", "cal-tdsref", "profile-set", "mode-auto", "mode-manual"] as const;
 export type CommandSettings = import("./plant-settings").ProfileUpdate | { referencePpm: number };
 export type Output = typeof OUTPUTS[number];
 export type DeviceState = { timestamp: number; activeOutput: string | null; autoFillEnabled: boolean; fillTimedOut: boolean; calibrationActive?: boolean; plants?: PlantState };
