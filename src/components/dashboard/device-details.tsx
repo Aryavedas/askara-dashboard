@@ -44,6 +44,8 @@ export function DeviceDetails({ device, reading, connected, deviceState, pending
   const commands: Output[] = isPh ? ["cal-ph401", "cal-ph686", "cal-ph918"] : ["cal-tds500", "cal-tds1000"];
   const saved = isPh ? calibration?.ph : calibration?.tds;
   const voltage = isPh ? calibration?.phVoltage : calibration?.tdsVoltage;
+  const signalInvalid = voltage == null || voltage <= 0;
+  const calibrationIssue = !connected ? "Perangkat belum terhubung." : !calibration ? "Data kalibrasi belum diterima." : voltage == null ? "Pembacaan sensor belum tersedia." : voltage <= 0 ? `Sinyal ${isPh ? "pH" : "TDS"} belum valid. Periksa sambungan ${isPh ? "A0" : "A1"} dan GND.` : null;
   const busy = Boolean(pendingOutput);
   const unavailable = !connected || !calibration || busy;
   function run(output: Output) { if (!code) { onRequestAccess(); return; } setRequested(true); setConfirmed(false); onRun(output, code); }
@@ -67,11 +69,11 @@ export function DeviceDetails({ device, reading, connected, deviceState, pending
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
         {calibratable && <>
           <section hidden={view !== "calibration"} aria-label={`Kalibrasi ${device.name}`} className="space-y-3">
-            {(!connected || !calibration) && <p role="status" className="rounded-md bg-[var(--warning-bg)] px-3 py-2 text-[11px] leading-relaxed text-[var(--warning-ink)]">{!connected ? "ESP32 offline." : "Perangkat perlu diperbarui."}</p>}
+            {calibrationIssue && <p role="status" className="rounded-md bg-[var(--warning-bg)] px-3 py-2 text-[11px] leading-relaxed text-[var(--warning-ink)]">{calibrationIssue}</p>}
             <fieldset disabled={busy}><legend className="mb-1.5 text-[11px] font-medium sm:text-xs">{isPh ? "Buffer pH" : "Larutan TDS (ppm)"}</legend><div className="flex gap-2">{points.map((point, index) => <button type="button" key={point} aria-pressed={selected === index} onClick={() => { setSelected(index); setConfirmed(false); }} className={`min-h-11 flex-1 rounded-md border px-2 text-xs ${selected === index ? "border-[var(--accent)] bg-[var(--positive-bg)] font-semibold text-[var(--accent)]" : "border-[var(--line)] text-[var(--muted)]"}`}>{point}</button>)}</div></fieldset>
             <button type="button" aria-haspopup="dialog" onClick={onRequestAccess} className="flex min-h-11 w-full items-center justify-end text-[11px] font-medium text-[var(--accent)]">Akses & status</button>
+            {calibration && <div className="flex items-center justify-between gap-3 border-y border-[var(--line)] py-3"><div><p className="text-[10px] text-[var(--muted)]">{isPh ? "Tegangan Po · A0 × 3" : "Tegangan A1"}</p><strong className="mt-1 block text-base tabular-nums">{voltage == null ? "—" : voltage.toFixed(4)} V</strong></div><span className={`text-[11px] font-medium ${stable ? "text-[var(--accent)]" : "text-[var(--muted)]"}`}>{signalInvalid ? "Periksa sambungan" : stable ? "Stabil · siap disimpan" : active ? "Menunggu stabil…" : "Pembacaan langsung"}</span></div>}
             {active ? <>
-              <div className="flex items-center justify-between gap-3 border-y border-[var(--line)] py-3"><div><p className="text-[10px] text-[var(--muted)]">{isPh ? "Tegangan Po · A0 × 3" : "Tegangan A1"}</p><strong className="mt-1 block text-base tabular-nums">{voltage == null ? "—" : voltage.toFixed(4)} V</strong></div><span className={`text-[11px] font-medium ${stable ? "text-[var(--accent)]" : "text-[var(--muted)]"}`}>{stable ? "Stabil · siap disimpan" : "Menunggu stabil…"}</span></div>
               <label className="flex min-h-11 items-center gap-2 text-[11px] leading-relaxed"><input type="checkbox" checked={confirmed} onChange={event => setConfirmed(event.target.checked)} className="h-4 w-4 shrink-0 accent-[var(--accent)]" /><span>Probe sudah di {isPh ? "buffer pH" : "larutan"} {points[selected]}{isPh ? "" : " ppm"}.</span></label>
             </> : null}
             {requested && <p role="status" className="text-[11px] leading-relaxed text-[var(--muted)]">{controlMessage || "Menunggu konfirmasi ESP32…"}</p>}
@@ -82,7 +84,7 @@ export function DeviceDetails({ device, reading, connected, deviceState, pending
       </div>
       {calibratable && view === "calibration" && <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-[var(--line)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         {active && <button type="button" disabled={unavailable} onClick={() => run("cal-end")} className="min-h-9 text-[11px] font-medium text-[var(--accent)] disabled:opacity-40">Selesai kalibrasi</button>}
-        <button type="button" disabled={unavailable || (active && (!stable || !confirmed))} onClick={() => run(active ? commands[selected] : "cal-start")} className="ml-auto flex min-h-9 w-fit items-center justify-center gap-1.5 rounded-md bg-[var(--action-bg)] px-3 text-[11px] font-semibold text-[var(--on-action)] disabled:bg-[var(--surface-soft)] disabled:text-[var(--muted)]">{busy && pendingOutput?.startsWith("cal-") && <LoaderCircle aria-hidden="true" className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />}{active ? `Simpan titik ${points[selected]}${isPh ? "" : " ppm"}` : "Mulai kalibrasi"}</button>
+        <button type="button" disabled={unavailable || signalInvalid || (active && (!stable || !confirmed))} onClick={() => run(active ? commands[selected] : "cal-start")} className="ml-auto flex min-h-9 w-fit items-center justify-center gap-1.5 rounded-md bg-[var(--action-bg)] px-3 text-[11px] font-semibold text-[var(--on-action)] disabled:bg-[var(--surface-soft)] disabled:text-[var(--muted)]">{busy && pendingOutput?.startsWith("cal-") && <LoaderCircle aria-hidden="true" className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />}{active ? `Simpan titik ${points[selected]}${isPh ? "" : " ppm"}` : "Mulai kalibrasi"}</button>
       </footer>}
     </div>
   </dialog>;

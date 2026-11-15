@@ -12,7 +12,8 @@ export function parseCalibration(value: unknown): Calibration | undefined {
   if (!value || typeof value !== "object") return;
   const data = value as Record<string, unknown>;
   const voltage = (v: unknown): v is number | null => v === null || (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 6.144);
-  if (typeof data.active !== "boolean" || typeof data.phStable !== "boolean" || typeof data.tdsStable !== "boolean" || !voltage(data.phVoltage) || !voltage(data.tdsVoltage) ||
+  const liveVoltage = (v: unknown): v is number | null => v === null || (typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= 6.144);
+  if (typeof data.active !== "boolean" || typeof data.phStable !== "boolean" || typeof data.tdsStable !== "boolean" || !liveVoltage(data.phVoltage) || !liveVoltage(data.tdsVoltage) ||
       !Array.isArray(data.ph) || data.ph.length !== 3 || !data.ph.every(voltage) || !Array.isArray(data.tds) || data.tds.length !== 2 || !data.tds.every(voltage)) return;
-  return data as Calibration;
+  return { ...data, phStable: data.phStable && data.phVoltage !== null && data.phVoltage > 0, tdsStable: data.tdsStable && data.tdsVoltage !== null && data.tdsVoltage > 0 } as Calibration;
 }
