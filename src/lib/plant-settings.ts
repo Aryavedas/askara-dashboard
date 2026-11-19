@@ -2,7 +2,8 @@ export type PlantProfile = {
   id: string; name: string; imageUrl: string;
   mode: "manual" | "automatic";
   phMin: number; phMax: number; tdsMin: number; tdsMax: number;
-  tempMin: number; tempMax: number; tdsScale: number; liters: number;
+  tempMin: number; tempMax: number; liters: number;
+  tdsScale: number; // Retained for saved ESP32 profile compatibility; not used for calibrated ppm.
   autoFill: boolean; autoPh: boolean; autoTds: boolean; fillSeconds: number;
   mixSeconds: number; abDoseMl: number; phDoseMl: number; dailyMl: number;
   flowA: number; flowB: number; flowUp: number; flowDown: number;

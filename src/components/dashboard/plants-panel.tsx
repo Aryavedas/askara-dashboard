@@ -124,7 +124,7 @@ function PlantSettingsDialog({ deviceState, controlsConnected, pendingOutput, co
         <NumberField label="pH minimum" value={draft.phMin} min={3} max={9} onChange={v => update({ phMin: v })} /><NumberField label="pH maksimum" value={draft.phMax} min={3} max={9} onChange={v => update({ phMax: v })} />
         <NumberField label="TDS minimum (ppm)" value={draft.tdsMin} min={100} max={5000} onChange={v => update({ tdsMin: v })} /><NumberField label="TDS maksimum (ppm)" value={draft.tdsMax} min={100} max={5000} onChange={v => update({ tdsMax: v })} />
         <NumberField label="Suhu minimum (°C)" value={draft.tempMin} min={5} max={40} onChange={v => update({ tempMin: v })} /><NumberField label="Suhu maksimum (°C)" value={draft.tempMax} min={5} max={40} onChange={v => update({ tempMax: v })} />
-        <NumberField label="Volume kerja tandon (L)" value={draft.liters} min={1} max={1000} onChange={v => update({ liters: v })} /><ChoiceField label="Skala TDS" value={draft.tdsScale} choices={[{ value: 500, label: "500" }, { value: 700, label: "700" }]} onChange={v => update({ tdsScale: v })} />
+        <NumberField label="Volume kerja tandon (L)" value={draft.liters} min={1} max={1000} onChange={v => update({ liters: v })} />
       </div></details>
       <details className="group border-t border-[var(--line)] px-4"><summary className="flex min-h-12 list-none items-center justify-between gap-3 text-xs font-medium text-[var(--accent)]"><span>Cara menambah cairan</span><ChevronDown aria-hidden="true" className="h-4 w-4 text-[var(--accent)] transition-transform group-open:rotate-180" /></summary>
         <div className="grid grid-cols-2 items-end gap-3 pb-4">

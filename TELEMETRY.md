@@ -117,3 +117,6 @@ Khusus pH, `calibration.phReady` menandakan median 101 sampel valid dari sesi ak
 
 
 `cal-phreset` memulai ulang titik pH saja dalam sesi kalibrasi aktif. Web menampilkan Ulang kalibrasi pH dengan konfirmasi eksplisit jika `phResetSupported` tersedia. Perintah tetap memakai autentikasi operator, HMAC dan TTL; tidak memerlukan stabilitas atau tegangan valid karena tidak mengambil sampel. ESP menyimpan snapshot dengan hanya ph401/ph686/ph918 menjadi NAN secara atomik melalui webPoints; seluruh titik TDS dan pembanding tdsLowRef tetap utuh. Kegagalan tulis mempertahankan kalibrasi aktif. Titik baru lalu dibandingkan hanya dengan titik yang disimpan sesudah reset; perlindungan titik bertentangan tetap berlaku.
+
+
+Pilihan Skala TDS 500/700 dihapus dari form tanaman karena tidak digunakan untuk menghitung ppm atau keputusan pompa. Target menggunakan ppm hasil kalibrasi sensor. Field tdsScale tetap diteruskan tanpa perubahan untuk kompatibilitas profil tersimpan dan validasi ESP32; tidak ada perubahan kalibrasi/NVS atau kebutuhan upload ESP untuk penghapusan kontrol ini.
