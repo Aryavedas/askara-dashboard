@@ -61,14 +61,3 @@ export function activePlant(state?: PlantState): PlantProfile | undefined { retu
 export function sensorBounds(p: PlantProfile, key: "ph" | "tds" | "temperature") {
   return key === "ph" ? { min: p.phMin, max: p.phMax } : key === "tds" ? { min: p.tdsMin, max: p.tdsMax } : { min: p.tempMin, max: p.tempMax };
 }
-export function doseIssue(p: PlantProfile): string | null {
-  if (!p.autoPh && !p.autoTds) return null;
-  if ([p.flowA, p.flowB, p.flowUp, p.flowDown].some(flow => flow !== 100)) return "Pengaturan pompa harus mengikuti spesifikasi 19–100 mL/menit.";
-  if (p.dailyMl <= 0) return "Isi batas waktu pompa otomatis harian terlebih dahulu.";
-  for (const [enabled, dose, flows] of [[p.autoTds, p.abDoseMl, [p.flowA, p.flowB]], [p.autoPh, p.phDoseMl, [p.flowUp, p.flowDown]]] as const) {
-    if (!enabled) continue;
-    if (dose <= 0 || flows.some(flow => flow !== 100)) return "Pengaturan pulsa pompa tidak sesuai spesifikasi 19–100 mL/menit.";
-    if (dose > p.dailyMl || flows.some(flow => dose * 60000 / flow < 100 || dose * 60000 / flow > 2000)) return "Dosis harus sesuai pulsa pompa 0,1–2 detik dan tidak melebihi batas harian.";
-  }
-  return null;
-}

@@ -1,10 +1,10 @@
 import { parsePlantState, type PlantState } from "./plant-settings.ts";
 
 export const MQTT_ROOT = "aksara/esp32-01";
-export const OUTPUTS = ["a", "b", "up", "down", "valve-in", "valve-out", "stop", "auto-on", "auto-off", "cal-start", "cal-end", "cal-ph401", "cal-ph686", "cal-ph918", "cal-phreset", "cal-tds500", "cal-tds1000", "cal-tdsref", "profile-set", "mode-auto", "mode-manual"] as const;
+export const OUTPUTS = ["a", "b", "up", "down", "valve-in", "valve-out", "stop", "auto-on", "auto-off", "cal-start", "cal-end", "cal-ph401", "cal-ph686", "cal-ph918", "cal-phreset", "cal-tds500", "cal-tds1000", "cal-tdsref", "cal-tds-one", "tds-mode-one", "tds-mode-three", "cal-level-full", "cal-level-low", "cal-level-reset", "profile-set", "mode-auto", "mode-manual"] as const;
 export type CommandSettings = import("./plant-settings").ProfileUpdate | { referencePpm: number };
 export type Output = typeof OUTPUTS[number];
-export type DeviceState = { timestamp: number; activeOutput: string | null; autoFillEnabled: boolean; fillTimedOut: boolean; calibrationActive?: boolean; plants?: PlantState };
+export type DeviceState = { timestamp: number; activeOutput: string | null; autoFillEnabled: boolean; fillTimedOut: boolean; calibrationActive?: boolean; levelCalibrated?: boolean; levelFullRaw?: number; levelLowRaw?: number; floatRaw?: number; waterLevel?: "Penuh" | "Rendah" | "Belum dikalibrasi" | "Tidak dikenal"; plants?: PlantState };
 
 export function validCommand(value: unknown): value is { id: string; output: Output } {
   if (!value || typeof value !== "object") return false;
@@ -18,6 +18,9 @@ export function parseDeviceState(value: unknown, previousPlants?: PlantState): D
   if (typeof data.timestamp !== "number" || !Number.isFinite(data.timestamp) || data.timestamp <= 0 || data.timestamp > 8640000000000000 ||
       typeof data.autoFillEnabled !== "boolean" || typeof data.fillTimedOut !== "boolean" ||
       (data.calibrationActive !== undefined && typeof data.calibrationActive !== "boolean") ||
+      (data.levelCalibrated !== undefined && typeof data.levelCalibrated !== "boolean") ||
+      (["levelFullRaw", "levelLowRaw", "floatRaw"] as const).some(key => data[key] !== undefined && (!Number.isInteger(data[key]) || (data[key] as number) < -1 || (data[key] as number) > 1)) ||
+      (data.waterLevel !== undefined && !["Penuh", "Rendah", "Belum dikalibrasi", "Tidak dikenal"].includes(data.waterLevel as string)) ||
       (data.activeOutput !== null && !OUTPUTS.slice(0, 6).some(output => output === data.activeOutput))) return null;
   if (data.plants !== undefined) {
     const plants = parsePlantState(data.plants, previousPlants);

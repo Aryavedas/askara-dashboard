@@ -46,11 +46,11 @@ export default function HomePage() {
   const telemetry = useTelemetry();
   const plant = activePlant(telemetry.deviceState?.plants);
   const profile = plant ?? LEGACY_TARGETS;
-  function changeControlMode(mode: PlantProfile["mode"], options?: Pick<PlantProfile, "autoFill" | "autoPh" | "autoTds">) {
+  function changeControlMode(mode: PlantProfile["mode"]) {
     if (!operatorCode) { openControlAccess(); return; }
     const state = telemetry.deviceState?.plants;
     if (!plant || !state || !telemetry.controlsConnected || telemetry.pendingOutput || telemetry.deviceState?.calibrationActive) return;
-    const flags = options ?? (mode === "manual" || plant.autoFill || plant.autoPh || plant.autoTds ? { autoFill: plant.autoFill, autoPh: plant.autoPh, autoTds: plant.autoTds } : { autoFill: true, autoPh: true, autoTds: true });
+    const flags = mode === "automatic" ? { autoFill: true, autoPh: true, autoTds: true } : { autoFill: plant.autoFill, autoPh: plant.autoPh, autoTds: plant.autoTds };
     telemetry.sendCommand(mode === "automatic" ? "mode-auto" : "mode-manual", operatorCode, { revision: state.revision, profile: { ...plant, ...flags, mode } });
   }
   function navigate(tab: DashboardTab) {
@@ -78,7 +78,7 @@ export default function HomePage() {
         {telemetry.error && <p role="status" className="mb-3 rounded-md border border-[var(--line)] bg-[var(--warning-bg)] px-3 py-2 text-xs leading-relaxed text-[var(--warning-ink)]">{telemetry.error}</p>}
         {telemetry.controlsConnected && telemetry.deviceState?.calibrationActive && <p role="status" className="mb-3 rounded-md bg-[var(--warning-bg)] px-3 py-2 text-xs leading-relaxed text-[var(--warning-ink)]">Kalibrasi aktif. Pembacaan berasal dari larutan standar; pompa dan pengisian dikunci. Selesaikan melalui Perangkat.</p>}
         <div ref={contentRef} id="dashboard-content" tabIndex={-1} className="scroll-mt-16 focus:outline-none">
-          <div className="mb-3 flex items-end justify-between gap-3"><div><h1 className="text-base font-semibold tracking-tight text-[var(--ink)] sm:text-xl">{activeTab === "home" ? "Ringkasan tandon" : activeTab === "devices" ? "Perangkat" : activeTab === "plants" ? "Tanaman" : "Data sensor"}</h1><p className="mt-1 text-[11px] text-[var(--muted)] sm:text-xs">{activeTab === "home" ? "Kondisi air dan kendali dalam satu tempat" : activeTab === "devices" ? "Sensor dan pengendali yang terpasang" : activeTab === "plants" ? "Profil tanaman dan target air" : "Pantau perubahan pembacaan secara langsung"}</p></div>{plant && <button type="button" onClick={() => navigate("plants")} className="flex min-h-11 max-w-[45%] items-center gap-1.5 text-right text-[10px] text-[var(--accent)] sm:text-xs"><Sprout aria-hidden="true" className="h-3.5 w-3.5 shrink-0" /><span className="min-w-0"><strong className="block truncate font-medium">{plant.name}</strong><span className="mt-0.5 block text-[var(--muted)]">{plant.liters} L · profil aktif</span></span></button>}</div>
+          <div className="mb-3 flex items-end justify-between gap-3"><div><h1 className="text-base font-semibold tracking-tight text-[var(--ink)] sm:text-xl">{activeTab === "home" ? "Ringkasan tandon" : activeTab === "devices" ? "Perangkat" : activeTab === "plants" ? "Tanaman" : "Data sensor"}</h1><p className="mt-1 text-[11px] text-[var(--muted)] sm:text-xs">{activeTab === "home" ? "Kondisi air dan kendali dalam satu tempat" : activeTab === "devices" ? "Sensor dan pengendali yang terpasang" : activeTab === "plants" ? "Profil tanaman dan target air" : "Pantau perubahan pembacaan secara langsung"}</p></div>{plant && <button type="button" onClick={() => navigate("plants")} className="flex min-h-11 max-w-[45%] items-center gap-1.5 text-right text-[10px] text-[var(--accent)] sm:text-xs"><Sprout aria-hidden="true" className="h-3.5 w-3.5 shrink-0" /><span className="min-w-0"><strong className="block truncate font-medium">{plant.name}</strong><span className="mt-0.5 block text-[var(--muted)]">Profil aktif</span></span></button>}</div>
           <div hidden={activeTab !== "plants"}><PlantsPanel {...telemetry} operatorCode={operatorCode} onRequestAccess={openControlAccess} /></div>
           {activeTab === "devices" && <DevicesPanel operatorCode={operatorCode} onRequestAccess={openControlAccess} {...telemetry} highlighted={destination?.target} />}
           {activeTab === "data" && <TelemetryPanel profile={profile} {...telemetry} history={telemetry.liveHistory} onNavigate={smartNavigate} />}
@@ -86,13 +86,13 @@ export default function HomePage() {
           <DashboardMetrics profile={profile} reading={telemetry.reading} onNavigate={smartNavigate} />
           <section className="grid items-start gap-3 min-[1100px]:grid-cols-[minmax(0,1.3fr)_minmax(340px,1fr)] min-[1100px]:gap-0 min-[1100px]:overflow-hidden min-[1100px]:rounded-md min-[1100px]:border min-[1100px]:border-[var(--line)] min-[1100px]:bg-[var(--surface)]">
             <TdsChart profile={profile} readings={telemetry.history} />
-            <ManualControls onChangeMode={changeControlMode} operatorCode={operatorCode} onRequestAccess={openControlAccess} plants={telemetry.deviceState?.plants} calibrationActive={telemetry.deviceState?.calibrationActive} highlighted={destination?.target} activeOutput={telemetry.controlsConnected ? telemetry.deviceState?.activeOutput ?? null : null} pendingOutput={telemetry.pendingOutput} connected={telemetry.controlsConnected} controlMessage={telemetry.controlMessage} onRun={telemetry.sendCommand} />
+            <ManualControls operatorCode={operatorCode} onRequestAccess={openControlAccess} plants={telemetry.deviceState?.plants} calibrationActive={telemetry.deviceState?.calibrationActive} highlighted={destination?.target} activeOutput={telemetry.controlsConnected ? telemetry.deviceState?.activeOutput ?? null : null} pendingOutput={telemetry.pendingOutput} connected={telemetry.controlsConnected} controlMessage={telemetry.controlMessage} onRun={telemetry.sendCommand} />
             {/* <ActivityFeed /> */}
           </section>
           </div>
         </div>
       </main>
-      {controlAccessOpen && <ControlAccess code={operatorCode} onCode={setOperatorCode} connected={telemetry.controlsConnected} busy={Boolean(telemetry.pendingOutput) || Boolean(telemetry.deviceState?.calibrationActive)} profile={plant} message={telemetry.deviceState?.calibrationActive ? "Kalibrasi aktif." : telemetry.controlMessage} onStop={() => telemetry.sendCommand("stop", operatorCode)} onAutomatic={options => changeControlMode("automatic", options)} onClose={() => setControlAccessOpen(false)} />}
+      {controlAccessOpen && <ControlAccess code={operatorCode} onCode={setOperatorCode} connected={telemetry.controlsConnected} busy={Boolean(telemetry.pendingOutput) || Boolean(telemetry.deviceState?.calibrationActive) || Boolean(telemetry.deviceState?.activeOutput)} profile={plant} message={telemetry.deviceState?.calibrationActive ? "Kalibrasi aktif." : telemetry.controlMessage} onStop={() => telemetry.sendCommand("stop", operatorCode)} onToggleAutomatic={enabled => changeControlMode(enabled ? "automatic" : "manual")} onClose={() => setControlAccessOpen(false)} />}
       <DashboardFooter />
       <MobileNavigation activeTab={activeTab} onNavigate={navigate} />
     </div>

@@ -1,14 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Square, X } from "lucide-react";
 import type { PlantProfile } from "@/lib/plant-settings";
 
-type Props = { code: string; onCode: (value: string) => void; connected: boolean; busy: boolean; profile?: PlantProfile; message: string; onStop: () => void; onAutomatic: (options: Pick<PlantProfile, "autoFill" | "autoPh" | "autoTds">) => void; onClose: () => void };
+type Props = { code: string; onCode: (value: string) => void; connected: boolean; busy: boolean; profile?: PlantProfile; message: string; onStop: () => void; onToggleAutomatic: (enabled: boolean) => void; onClose: () => void };
 
-export function ControlAccess({ code, onCode, connected, busy, profile, message, onStop, onAutomatic, onClose }: Props) {
+export function ControlAccess({ code, onCode, connected, busy, profile, message, onStop, onToggleAutomatic, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
-  const [options, setOptions] = useState(() => profile && (profile.autoFill || profile.autoPh || profile.autoTds) ? { autoFill: profile.autoFill, autoPh: profile.autoPh, autoTds: profile.autoTds } : { autoFill: true, autoPh: true, autoTds: true });
   useEffect(() => {
     const dialog = ref.current;
     const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -23,7 +22,15 @@ export function ControlAccess({ code, onCode, connected, busy, profile, message,
     <form onSubmit={event => { event.preventDefault(); onClose(); }} className="flex min-h-0 flex-col">
       <div className="min-h-0 space-y-4 overflow-y-auto overscroll-contain p-4">
       <label className="block text-xs font-medium">Kode operator<input type="password" value={code} onChange={event => onCode(event.target.value)} autoComplete="off" className="mt-2 block min-h-11 w-full rounded-md border border-[var(--line)] bg-[var(--surface)] px-3 text-base placeholder:text-xs sm:text-sm" /></label>
-      {profile && <details className="border-t border-[var(--line)] pt-1"><summary className="min-h-11 py-3 text-xs font-medium">Pengaturan otomatis</summary><div className="divide-y divide-[var(--line)]">{[{ key: "autoFill", label: "Isi air saat berkurang" }, { key: "autoTds", label: "Nutrisi A + B" }, { key: "autoPh", label: "Koreksi pH" }].map(item => <label key={item.key} className="flex min-h-11 items-center justify-between gap-3 text-[11px]">{item.label}<input type="checkbox" disabled={busy} checked={options[item.key as keyof typeof options]} onChange={event => setOptions({ ...options, [item.key]: event.target.checked })} className="h-4 w-4 accent-[var(--accent)]" /></label>)}</div><button type="button" disabled={!connected || busy || !code || !Object.values(options).some(Boolean)} onClick={() => onAutomatic(options)} className="ml-auto mt-2 block min-h-9 w-fit rounded-md border border-[var(--line)] px-3 text-[11px] font-medium text-[var(--accent)] disabled:opacity-40">Terapkan otomatis</button></details>}
+      <section className="border-t border-[var(--line)] pt-3" aria-label="Mode otomatis">
+        <div className="flex items-center justify-between gap-4">
+          <div><h3 className="text-xs font-semibold">Otomatis</h3><p className="mt-1 text-[10px] leading-relaxed text-[var(--muted)]">{profile?.mode === "automatic" ? "Kontrol manual dikunci." : connected ? "Kontrol jarak jauh tersedia." : "Menunggu koneksi perangkat."}</p></div>
+          <button type="button" role="switch" aria-checked={profile?.mode === "automatic"} aria-label="Otomatis" disabled={!connected || busy || !code || !profile} onClick={() => onToggleAutomatic(profile?.mode !== "automatic")} className={`relative h-7 w-12 shrink-0 rounded-md border transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${profile?.mode === "automatic" ? "border-[var(--accent)] bg-[var(--accent)]" : "border-[var(--line)] bg-[var(--surface-soft)]"}`}>
+            <span className={`absolute top-1 h-5 w-5 rounded-md bg-[var(--surface)] shadow-sm transition-transform ${profile?.mode === "automatic" ? "translate-x-[22px]" : "translate-x-1"}`} />
+          </button>
+        </div>
+        <p role="status" className="mt-2 text-[10px] leading-relaxed text-[var(--muted)]">{profile?.mode === "automatic" ? "Otomatis aktif" : !profile ? "Menunggu status tanaman dari perangkat" : connected ? "Otomatis mati · kendali jarak jauh aktif" : "Otomatis mati · menunggu koneksi"}</p>
+      </section>
       <div className="border-t border-[var(--line)] pt-4"><button type="button" disabled={!connected || !code} onClick={onStop} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md px-2 text-[11px] font-medium text-[var(--warning-ink)] disabled:opacity-40"><Square aria-hidden="true" className="h-3 w-3" />Hentikan semua</button></div>
       {message && <p role="status" className="text-[11px] leading-relaxed text-[var(--muted)]">{message}</p>}
       </div>

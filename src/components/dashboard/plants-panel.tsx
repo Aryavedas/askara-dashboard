@@ -3,17 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { Check, ChevronDown, ImagePlus, LoaderCircle, Pencil, Plus, X } from "lucide-react";
-import { activePlant, DEFAULT_PROFILE, doseIssue, MAX_PROFILES, parsePlantProfile, type PlantProfile, type ProfileUpdate } from "@/lib/plant-settings";
+import { activePlant, DEFAULT_PROFILE, MAX_PROFILES, parsePlantProfile, type PlantProfile, type ProfileUpdate } from "@/lib/plant-settings";
 import type { DeviceState, Output } from "@/lib/mqtt-protocol";
 
 const inputClass = "mt-1.5 block min-h-11 w-full rounded-md border border-[var(--line)] bg-[var(--surface)] px-3 text-base text-[var(--ink)] placeholder:text-xs sm:text-sm";
 
 function NumberField({ label, value, onChange, min, max, step = "any" }: { label: string; value: number; onChange: (value: number) => void; min: number; max: number; step?: number | "any" }) {
   return <label className="block min-w-0 text-[11px] font-medium text-[var(--muted)] sm:text-xs">{label}<input required type="number" inputMode="decimal" min={min} max={max} step={step} value={Number.isFinite(value) ? value : ""} onChange={event => onChange(event.target.value === "" ? NaN : Number(event.target.value))} className={inputClass} /></label>;
-}
-
-function ChoiceField({ label, value, choices, onChange }: { label: string; value: number; choices: { value: number; label: string }[]; onChange: (value: number) => void }) {
-  return <label className="block min-w-0 text-[11px] font-medium text-[var(--muted)] sm:text-xs">{label}<span className="relative mt-1.5 block"><select value={value} onChange={event => onChange(Number(event.target.value))} className="block min-h-11 w-full appearance-none rounded-md border border-[var(--line)] bg-[var(--surface)] pl-3 pr-8 text-base font-normal text-[var(--ink)] sm:text-sm">{!choices.some(choice => choice.value === value) && <option value={value} className="bg-[var(--surface)] text-[var(--ink)]">Pengaturan saat ini</option>}{choices.map(choice => <option value={choice.value} key={choice.value} className="bg-[var(--surface)] text-[var(--ink)]">{choice.label}</option>)}</select><ChevronDown aria-hidden="true" className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]" /></span></label>;
 }
 
 type Props = { operatorCode: string; onRequestAccess: () => void; deviceState: DeviceState | null; controlsConnected: boolean; pendingOutput: string | null; controlMessage: string; sendCommand: (output: Output, code: string, settings?: ProfileUpdate) => void };
@@ -73,7 +69,6 @@ function PlantSettingsDialog({ deviceState, controlsConnected, pendingOutput, co
     setEditing({ profile: { ...draft, ...patch }, revision: same ? state?.revision ?? 1 : editing?.revision ?? state?.revision ?? 1 });
   }
   const effectiveDraft = { ...draft, mode: current?.mode ?? "manual", autoFill: current?.autoFill ?? false, autoPh: current?.autoPh ?? false, autoTds: current?.autoTds ?? false };
-  const issue = effectiveDraft.mode === "automatic" ? doseIssue(effectiveDraft) : null;
   const alreadyActive = selectionOnly && state?.activeId === draft.id;
   const blocked = alreadyActive || uploading || !controlsConnected || !state || Boolean(pendingOutput) || conflict || deviceState?.calibrationActive;
 
@@ -85,7 +80,6 @@ function PlantSettingsDialog({ deviceState, controlsConnected, pendingOutput, co
       if (!code) { onRequestAccess(); return; }
       let profile = parsePlantProfile(effectiveDraft);
       if (!profile) { setError("Periksa nama dan rentang target. Batas atas harus lebih tinggi dari batas bawah."); return; }
-      if (issue) { setError(issue); return; }
       if (blocked || !state) return;
       setError("");
       if (image) {
@@ -120,26 +114,15 @@ function PlantSettingsDialog({ deviceState, controlsConnected, pendingOutput, co
           <label className="block min-w-0"><span className="sr-only">Nama tanaman</span><input required value={draft.name} maxLength={48} placeholder="Nama tanaman" onChange={event => update({ name: event.target.value })} className="block h-9 w-full min-w-0 rounded-md border border-[var(--line)] bg-[var(--surface)] px-2.5 text-sm text-[var(--ink)] placeholder:text-xs" /></label></div>
         </div>
       </div>
-      <details className="group border-t border-[var(--line)] px-4"><summary className="flex min-h-12 list-none items-center justify-between gap-3 text-xs font-medium text-[var(--accent)]"><span>Target air & nutrisi</span><ChevronDown aria-hidden="true" className="h-4 w-4 text-[var(--accent)] transition-transform group-open:rotate-180" /></summary><div className="grid grid-cols-2 items-end gap-3 pb-4">
+      <details open className="group border-t border-[var(--line)] px-4"><summary className="flex min-h-12 list-none items-center justify-between gap-3 text-xs font-medium text-[var(--accent)]"><span>Target pH & TDS</span><ChevronDown aria-hidden="true" className="h-4 w-4 text-[var(--accent)] transition-transform group-open:rotate-180" /></summary><div className="grid grid-cols-2 items-end gap-3 pb-4">
         <NumberField label="pH minimum" value={draft.phMin} min={3} max={9} onChange={v => update({ phMin: v })} /><NumberField label="pH maksimum" value={draft.phMax} min={3} max={9} onChange={v => update({ phMax: v })} />
         <NumberField label="TDS minimum (ppm)" value={draft.tdsMin} min={100} max={5000} onChange={v => update({ tdsMin: v })} /><NumberField label="TDS maksimum (ppm)" value={draft.tdsMax} min={100} max={5000} onChange={v => update({ tdsMax: v })} />
-        <NumberField label="Suhu minimum (°C)" value={draft.tempMin} min={5} max={40} onChange={v => update({ tempMin: v })} /><NumberField label="Suhu maksimum (°C)" value={draft.tempMax} min={5} max={40} onChange={v => update({ tempMax: v })} />
-        <NumberField label="Volume kerja tandon (L)" value={draft.liters} min={1} max={1000} onChange={v => update({ liters: v })} />
       </div></details>
-      <details className="group border-t border-[var(--line)] px-4"><summary className="flex min-h-12 list-none items-center justify-between gap-3 text-xs font-medium text-[var(--accent)]"><span>Cara menambah cairan</span><ChevronDown aria-hidden="true" className="h-4 w-4 text-[var(--accent)] transition-transform group-open:rotate-180" /></summary>
-        <div className="grid grid-cols-2 items-end gap-3 pb-4">
-          <ChoiceField label="Tambahan nutrisi A + B" value={draft.abDoseMl} choices={[{ value: 0.5, label: "Sedikit" }, { value: 1, label: "Normal" }, { value: 2, label: "Lebih banyak" }]} onChange={v => update({ abDoseMl: v })} />
-          <ChoiceField label="Tambahan cairan pH" value={draft.phDoseMl} choices={[{ value: 0.25, label: "Sedikit" }, { value: 0.5, label: "Normal" }, { value: 1, label: "Lebih banyak" }]} onChange={v => update({ phDoseMl: v })} />
-          <NumberField label="Cek ulang setelah (menit)" value={draft.mixSeconds / 60} min={1} max={60} step={0.5} onChange={v => update({ mixSeconds: Math.round(v * 60) })} />
-          <ChoiceField label="Isi air maksimal" value={draft.fillSeconds} choices={[{ value: 15, label: "15 detik" }, { value: 30, label: "30 detik" }, { value: 60, label: "1 menit" }, { value: 120, label: "2 menit" }, { value: 300, label: "5 menit" }]} onChange={v => update({ fillSeconds: v })} />
-          <ChoiceField label="Batas setiap pompa / hari" value={draft.dailyMl} choices={[{ value: 25, label: "15 detik" }, { value: 50, label: "30 detik" }, { value: 100, label: "1 menit" }, { value: 200, label: "2 menit" }]} onChange={v => update({ dailyMl: v })} />
-        </div>
-      </details>
       </div>}
       <div className="shrink-0 space-y-2 border-t border-[var(--line)] bg-[var(--surface)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         {conflict && <p role="alert" className="text-xs text-[var(--warning-ink)]">Profil berubah di perangkat lain. <button type="button" onClick={() => { setEditing({ profile: state?.profiles.find(profile => profile.id === draft.id) ?? draft, revision: state?.revision ?? 1 }); setError(""); }} className="underline">Muat pengaturan terbaru</button> sebelum menyimpan rancangan ini.</p>}
         <button type="submit" disabled={Boolean(blocked)} className="ml-auto flex min-h-9 w-fit items-center justify-center gap-1.5 rounded-md bg-[var(--action-bg)] px-3 text-[11px] font-semibold text-[var(--on-action)] disabled:bg-[var(--surface-soft)] disabled:text-[var(--muted)]">{(uploading || pendingOutput === "profile-set") ? <LoaderCircle aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" /> : <Check aria-hidden="true" className="h-4 w-4" />}{uploading ? "Menyimpan gambar…" : !state ? "Perbarui perangkat" : deviceState?.calibrationActive ? "Kalibrasi aktif" : !controlsConnected ? "ESP32 offline" : !code ? "Buka akses & status" : alreadyActive ? "Sedang digunakan" : selectionOnly ? `Gunakan ${draft.name}` : "Simpan & gunakan"}</button>
-        {(error || issue) && <p role="alert" className="text-xs text-[var(--warning-ink)]">{error || issue}</p>}
+        {error && <p role="alert" className="text-xs text-[var(--warning-ink)]">{error}</p>}
         {requested && <p role="status" className="text-xs leading-relaxed text-[var(--muted)]">{controlMessage}</p>}
       </div>
       </fieldset>

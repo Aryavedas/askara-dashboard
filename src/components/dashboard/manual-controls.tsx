@@ -1,12 +1,11 @@
 import type { Output } from "@/lib/mqtt-protocol";
-import { activePlant, type PlantState, type ProfileUpdate, type PlantProfile } from "@/lib/plant-settings";
+import { activePlant, type PlantState, type ProfileUpdate } from "@/lib/plant-settings";
 import { LockKeyhole, Minus, Plus, Power, SlidersHorizontal } from "lucide-react";
 import { dosingOutputs } from "./data";
 
 type ManualControlsProps = {
   operatorCode: string;
   onRequestAccess: () => void;
-  onChangeMode: (mode: PlantProfile["mode"]) => void;
   plants?: PlantState;
   calibrationActive?: boolean;
   highlighted?: string;
@@ -22,12 +21,12 @@ const mainValves = [
   { id: "valve-out", label: "Kurangi Air", pin: "IN2", icon: Minus },
 ];
 
-export function ManualControls({ activeOutput, pendingOutput, connected, plants, controlMessage, onRun, highlighted, operatorCode: code, onRequestAccess, onChangeMode, calibrationActive = false }: ManualControlsProps) {
+export function ManualControls({ activeOutput, pendingOutput, connected, plants, controlMessage, onRun, highlighted, operatorCode: code, onRequestAccess, calibrationActive = false }: ManualControlsProps) {
   const isBusy = !connected || Boolean(pendingOutput) || calibrationActive;
   function run(output: Output) { if (!code) { onRequestAccess(); return; } onRun(output, code); }
   const profile = activePlant(plants);
-  const manualBusy = isBusy || profile?.mode === "automatic";
-  const activeMode = connected && (profile?.mode === "manual" || plants?.armed) ? profile?.mode : undefined;
+  const pumpActive = ["a", "b", "up", "down"].includes(activeOutput ?? "");
+  const manualBusy = isBusy || profile?.mode !== "manual";
 
   return (
     <article aria-label="Pusat kendali tandon" className="overflow-hidden rounded-md border border-[var(--line)] bg-[var(--surface)] min-[1100px]:rounded-none min-[1100px]:border-0 min-[1100px]:border-l min-[1100px]:border-[var(--line)]">
@@ -35,7 +34,7 @@ export function ManualControls({ activeOutput, pendingOutput, connected, plants,
         <h2 className="flex items-center gap-2 text-xs font-semibold text-[var(--ink)]"><SlidersHorizontal aria-hidden="true" className="h-3.5 w-3.5 text-[var(--accent)]" />Kontrol</h2>
         <button type="button" aria-haspopup="dialog" onClick={onRequestAccess} className="flex min-h-8 items-center gap-1.5 text-[11px] font-medium text-[var(--accent)]"><LockKeyhole aria-hidden="true" className="h-3.5 w-3.5" />Akses & status</button>
       </div>
-      <div className="border-b border-[var(--line)] px-3 py-1 min-[720px]:px-4"><div className="flex items-center justify-between gap-3"><span className="text-[11px] text-[var(--muted)]">Mode</span><div role="group" aria-label="Mode kendali tandon" className="inline-flex items-center gap-3">{(["manual", "automatic"] as const).map(mode => <button type="button" key={mode} aria-pressed={activeMode === mode} disabled={isBusy || !profile} onClick={() => onChangeMode(mode)} className={`h-7 min-h-0 bg-transparent px-1 text-[10px] font-medium transition-colors disabled:opacity-60 ${activeMode === mode ? "text-[var(--accent)]" : "text-[var(--muted)]"}`}>{mode === "manual" ? "Manual" : "Otomatis"}</button>)}</div></div>{profile?.mode === "automatic" && <p role="status" className="mt-2 text-[10px] leading-relaxed text-[var(--muted)]">{plants?.armed ? plants.reason : "Otomatis dijeda."}</p>}</div>
+      <div className="border-b border-[var(--line)] px-3 py-2 min-[720px]:px-4">{!connected ? <p role="status" className="text-[10px] text-[var(--muted)]">Status kendali offline</p> : !profile ? <p role="status" className="text-[10px] text-[var(--muted)]">Menunggu status kendali dari perangkat</p> : profile.mode === "automatic" ? <div><p className="text-[10px] font-medium text-[var(--accent)]">Otomatis aktif · kendali jarak jauh mati</p><p role="status" className="mt-1 text-[10px] leading-relaxed text-[var(--muted)]">{plants?.armed ? plants.reason : "Otomatis dijeda."}</p></div> : <p role="status" className="text-[10px] font-medium text-[var(--muted)]">Otomatis mati · kendali jarak jauh aktif</p>}</div>
       {controlMessage && <p role="status" className="px-4 pt-2 text-[10px] leading-relaxed text-[var(--muted)]">{controlMessage}</p>}
       {/* Bagian 1: Dosing Pumps (Pompa Nutrisi / pH) */}
       <div className="px-3 py-2.5 min-[720px]:px-4">
@@ -44,7 +43,7 @@ export function ManualControls({ activeOutput, pendingOutput, connected, plants,
             Pompa nutrisi & pH
           </span>
           <span className="text-[10px] font-medium text-[var(--muted)]">
-            {!connected ? "Offline" : ["a", "b", "up", "down"].includes(activeOutput ?? "") ? "Sedang memompa…" : pendingOutput ? "Menghubungkan…" : "Siaga"}
+            {!connected ? "Offline" : ["a", "b", "up", "down"].includes(activeOutput ?? "") ? "Memompa · klik lagi untuk berhenti" : pendingOutput ? "Menghubungkan…" : "Siaga"}
           </span>
         </div>
 
@@ -58,7 +57,9 @@ export function ManualControls({ activeOutput, pendingOutput, connected, plants,
                 id={`control-${id}`}
                 style={highlighted === `control-${id}` ? { outline: "2px solid var(--accent)", outlineOffset: 4, scrollMargin: 100 } : undefined}
                 type="button"
-                disabled={manualBusy}
+                aria-pressed={active}
+                aria-label={active ? `${label} aktif. Klik lagi untuk berhenti.` : label}
+                disabled={manualBusy || (activeOutput !== null && ["a", "b", "up", "down"].includes(activeOutput) && activeOutput !== id)}
                 onClick={() => run(id as Output)}
                 className={`group relative flex min-h-12 w-full items-center gap-3 px-1 py-2 text-left transition-colors ${
                   active
@@ -144,7 +145,7 @@ export function ManualControls({ activeOutput, pendingOutput, connected, plants,
                 id={`control-${id}`}
                 style={highlighted === `control-${id}` ? { outline: "2px solid var(--accent)", outlineOffset: 4, scrollMargin: 100 } : undefined}
                 type="button"
-                disabled={manualBusy}
+                disabled={manualBusy || pumpActive}
                 onClick={() => run(id as Output)}
                 className={`group flex items-center justify-between min-h-11 rounded-md border px-2.5 py-2 min-[720px]:px-3 min-[720px]:py-2.5 text-left transition-all ${
                   active
