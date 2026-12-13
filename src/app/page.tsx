@@ -83,7 +83,7 @@ export default function HomePage() {
           {activeTab === "devices" && <DevicesPanel operatorCode={operatorCode} onRequestAccess={openControlAccess} {...telemetry} highlighted={destination?.target} />}
           {activeTab === "data" && <TelemetryPanel profile={profile} {...telemetry} history={telemetry.liveHistory} onNavigate={smartNavigate} />}
           <div hidden={activeTab !== "home"}>
-          <DashboardMetrics profile={profile} reading={telemetry.reading} onNavigate={smartNavigate} />
+          <DashboardMetrics profile={profile} reading={telemetry.reading} connected={telemetry.connected} onNavigate={smartNavigate} />
           <section className="grid items-start gap-3 min-[1100px]:grid-cols-[minmax(0,1.3fr)_minmax(340px,1fr)] min-[1100px]:gap-0 min-[1100px]:overflow-hidden min-[1100px]:rounded-md min-[1100px]:border min-[1100px]:border-[var(--line)] min-[1100px]:bg-[var(--surface)]">
             <TdsChart profile={profile} readings={telemetry.history} />
             <ManualControls operatorCode={operatorCode} onRequestAccess={openControlAccess} plants={telemetry.deviceState?.plants} calibrationActive={telemetry.deviceState?.calibrationActive} highlighted={destination?.target} activeOutput={telemetry.controlsConnected ? telemetry.deviceState?.activeOutput ?? null : null} pendingOutput={telemetry.pendingOutput} connected={telemetry.controlsConnected} controlMessage={telemetry.controlMessage} onRun={telemetry.sendCommand} />
@@ -92,7 +92,7 @@ export default function HomePage() {
           </div>
         </div>
       </main>
-      {controlAccessOpen && <ControlAccess code={operatorCode} onCode={setOperatorCode} connected={telemetry.controlsConnected} busy={Boolean(telemetry.pendingOutput) || Boolean(telemetry.deviceState?.calibrationActive) || Boolean(telemetry.deviceState?.activeOutput)} profile={plant} message={telemetry.deviceState?.calibrationActive ? "Kalibrasi aktif." : telemetry.controlMessage} onStop={() => telemetry.sendCommand("stop", operatorCode)} onToggleAutomatic={enabled => changeControlMode(enabled ? "automatic" : "manual")} onClose={() => setControlAccessOpen(false)} />}
+      {controlAccessOpen && <ControlAccess code={operatorCode} onCode={setOperatorCode} connected={telemetry.controlsConnected} busy={Boolean(telemetry.pendingOutput) || Boolean(telemetry.deviceState?.calibrationActive) || Boolean(telemetry.deviceState?.activeOutput)} profile={plant} plants={telemetry.deviceState?.plants} message={telemetry.deviceState?.calibrationActive ? "Kalibrasi aktif." : telemetry.controlMessage} onStop={() => telemetry.sendCommand("stop", operatorCode)} onToggleAutomatic={enabled => changeControlMode(enabled ? "automatic" : "manual")} onClose={() => setControlAccessOpen(false)} />}
       <DashboardFooter />
       <MobileNavigation activeTab={activeTab} onNavigate={navigate} />
     </div>

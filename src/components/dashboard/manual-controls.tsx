@@ -27,6 +27,7 @@ export function ManualControls({ activeOutput, pendingOutput, connected, plants,
   const profile = activePlant(plants);
   const pumpActive = ["a", "b", "up", "down"].includes(activeOutput ?? "");
   const manualBusy = isBusy || profile?.mode !== "manual";
+  const automationArmed = profile?.mode === "automatic" && plants?.armed === true;
 
   return (
     <article aria-label="Pusat kendali tandon" className="overflow-hidden rounded-md border border-[var(--line)] bg-[var(--surface)] min-[1100px]:rounded-none min-[1100px]:border-0 min-[1100px]:border-l min-[1100px]:border-[var(--line)]">
@@ -34,7 +35,13 @@ export function ManualControls({ activeOutput, pendingOutput, connected, plants,
         <h2 className="flex items-center gap-2 text-xs font-semibold text-[var(--ink)]"><SlidersHorizontal aria-hidden="true" className="h-3.5 w-3.5 text-[var(--accent)]" />Kontrol</h2>
         <button type="button" aria-haspopup="dialog" onClick={onRequestAccess} className="flex min-h-8 items-center gap-1.5 text-[11px] font-medium text-[var(--accent)]"><LockKeyhole aria-hidden="true" className="h-3.5 w-3.5" />Akses & status</button>
       </div>
-      <div className="border-b border-[var(--line)] px-3 py-2 min-[720px]:px-4">{!connected ? <p role="status" className="text-[10px] text-[var(--muted)]">Status kendali offline</p> : !profile ? <p role="status" className="text-[10px] text-[var(--muted)]">Menunggu status kendali dari perangkat</p> : profile.mode === "automatic" ? <div><p className="text-[10px] font-medium text-[var(--accent)]">Otomatis aktif · kendali jarak jauh mati</p><p role="status" className="mt-1 text-[10px] leading-relaxed text-[var(--muted)]">{plants?.armed ? plants.reason : "Otomatis dijeda."}</p></div> : <p role="status" className="text-[10px] font-medium text-[var(--muted)]">Otomatis mati · kendali jarak jauh aktif</p>}</div>
+      <div className="border-b border-[var(--line)] px-3 py-2 min-[720px]:px-4">
+        {!connected ? <p role="status" className="text-[10px] text-[var(--muted)]">Perangkat offline · kendali belum tersedia</p>
+          : !profile ? <p role="status" className="text-[10px] text-[var(--muted)]">Menunggu status kendali dari perangkat</p>
+          : automationArmed ? <div><p role="status" className="text-[10px] font-medium text-[var(--accent)]">Otomatis aktif · tombol manual terkunci</p><p className="mt-1 text-[10px] leading-relaxed text-[var(--muted)]">{plants?.reason || "Sistem memantau kondisi air."}</p></div>
+          : profile.mode === "automatic" ? <div className="flex items-center justify-between gap-2"><p role="status" className="text-[10px] leading-relaxed text-[var(--warning-ink)]">Otomatis dijeda · kendali manual terkunci</p><button type="button" onClick={onRequestAccess} className="min-h-9 shrink-0 rounded-md px-2 text-[10px] font-semibold text-[var(--accent)]">Aktifkan otomatis</button></div>
+          : <p role="status" className="text-[10px] font-medium text-[var(--muted)]">Mode manual · kendali jarak jauh aktif</p>}
+      </div>
       {controlMessage && <p role="status" className="px-4 pt-2 text-[10px] leading-relaxed text-[var(--muted)]">{controlMessage}</p>}
       {/* Bagian 1: Dosing Pumps (Pompa Nutrisi / pH) */}
       <div className="px-3 py-2.5 min-[720px]:px-4">

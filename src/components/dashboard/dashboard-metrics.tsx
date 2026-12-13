@@ -11,16 +11,16 @@ const sensors = [
 ] as const;
 const cardClass = "group grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-4 py-3 text-left transition-colors hover:bg-[var(--surface-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] min-[720px]:flex min-[720px]:flex-col min-[720px]:items-stretch min-[720px]:p-5";
 
-export function DashboardMetrics({ reading, onNavigate, profile = LEGACY_TARGETS }: { reading: Reading | null; onNavigate: SmartNavigate; profile?: PlantProfile }) {
+export function DashboardMetrics({ reading, connected, onNavigate, profile = LEGACY_TARGETS }: { reading: Reading | null; connected: boolean; onNavigate: SmartNavigate; profile?: PlantProfile }) {
   return <section className="mb-3 divide-y divide-[var(--line)] overflow-hidden rounded-md border border-[var(--line)] bg-[var(--surface)] min-[720px]:mb-5 min-[720px]:grid min-[720px]:grid-cols-4 min-[720px]:divide-x min-[720px]:divide-y-0" aria-label="Data sensor utama">
     {sensors.map(({ key, label, unit, digits, icon: Icon }) => {
       const { min, max } = sensorBounds(profile, key);
       const target = `${key === "temperature" ? "Acuan" : "Target"} ${min.toLocaleString("id-ID")}–${max.toLocaleString("id-ID")}${key === "temperature" ? " °C" : ""}`;
       const value = reading?.[key];
-      const status = value === undefined ? key === "ph" && reading ? "Belum kalibrasi" : "Menunggu" : key === "tds" && reading?.tdsCalibrated === false ? "Sementara" : value < min ? "Rendah" : value > max ? "Tinggi" : "Normal";
+      const status = value === undefined ? !connected ? "Offline" : key === "tds" && reading?.calibration?.tdsSignalValid === false ? "Periksa sensor" : key === "ph" && reading ? "Belum kalibrasi" : "Menunggu" : key === "tds" && reading?.tdsCalibrated === false ? "Sementara" : value < min ? "Rendah" : value > max ? "Tinggi" : "Normal";
       return <button key={key} type="button" className={cardClass} onClick={() => onNavigate({ tab: "data", target: `data-${key}`, message: `Ini riwayat ${label}. Buka kontrol di bawah grafik jika perlu penyesuaian.` })}>
         <div className="flex items-center gap-2 min-[720px]:w-full min-[720px]:justify-between"><Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--accent)] min-[720px]:order-2" /><span className="text-xs font-medium text-[var(--ink)] min-[720px]:text-[var(--muted)]">{label}</span></div>
-        <div className="col-start-2 row-span-2 row-start-1 max-[719px]:[&>div]:mt-0 max-[719px]:[&>div]:justify-end max-[719px]:[&>span]:justify-end min-[720px]:contents"><RollingValue value={value} digits={digits} unit={unit} /></div>
+        <div className="col-start-2 row-span-2 row-start-1 max-[719px]:[&>div]:mt-0 max-[719px]:[&>div]:justify-end max-[719px]:[&>span]:justify-end min-[720px]:contents"><RollingValue value={value} digits={digits} unit={unit} emptyMessage={!connected ? "ESP32 offline" : key === "tds" && reading?.calibration?.tdsSignalValid === false ? "Periksa sinyal A1" : "Menunggu data"} /></div>
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5 min-[720px]:mt-4 min-[720px]:w-full min-[720px]:justify-between min-[720px]:border-t min-[720px]:border-[var(--line)] min-[720px]:pt-2.5"><span className="text-[10px] min-[720px]:text-[11px] text-[var(--muted)]">{target}</span><span className={`text-[10px] font-medium min-[720px]:rounded-md min-[720px]:px-1.5 min-[720px]:py-0.5 ${status === "Normal" ? "text-[var(--accent)] min-[720px]:bg-[var(--positive-bg)]" : status === "Menunggu" ? "text-[var(--muted)] min-[720px]:bg-[var(--surface-soft)]" : "text-[var(--warning-ink)] min-[720px]:bg-[var(--warning-bg)]"}`}>{status}</span></div>
       </button>;
     })}

@@ -6,6 +6,7 @@ export type Calibration = {
   tdsReferenceVoltage?: number | null;
   tdsFieldPointPpm?: number | null;
   tdsFieldPointVoltage?: number | null;
+  tdsSignalValid?: boolean;
   phVoltage: number | null;
   tdsVoltage: number | null;
   phStable: boolean;
@@ -28,6 +29,7 @@ export function parseCalibration(value: unknown): Calibration | undefined {
   if (data.tdsFieldPointPpm != null && (typeof data.tdsFieldPointPpm !== "number" || !Number.isFinite(data.tdsFieldPointPpm) || data.tdsFieldPointPpm < 1 || data.tdsFieldPointPpm > 5000)) return;
   if (data.tdsFieldPointVoltage !== undefined && !voltage(data.tdsFieldPointVoltage)) return;
   if (data.tdsOnePointSupported !== undefined && typeof data.tdsOnePointSupported !== "boolean") return;
+  if (data.tdsSignalValid !== undefined && typeof data.tdsSignalValid !== "boolean") return;
   if (data.phReady !== undefined && typeof data.phReady !== "boolean") return;
   if (data.phResetSupported !== undefined && typeof data.phResetSupported !== "boolean") return;
   return { ...data, phStable: data.phStable && data.phVoltage !== null && data.phVoltage > 0, tdsStable: data.tdsStable && data.tdsVoltage !== null && data.tdsVoltage > 0 } as Calibration;

@@ -3,7 +3,7 @@
 import { ArrowDown, ArrowUp, Minus } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
-export function RollingValue({ value, digits, unit }: { value: number | undefined; digits: number; unit?: string }) {
+export function RollingValue({ value, digits, unit, emptyMessage = "Menunggu data" }: { value: number | undefined; digits: number; unit?: string; emptyMessage?: string }) {
   const [snapshot, setSnapshot] = useState({ value: value, previous: value, rolling: false });
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -56,7 +56,7 @@ export function RollingValue({ value, digits, unit }: { value: number | undefine
     </div>
     <span className="mt-1 flex h-4 items-center gap-1 text-[9px] min-[720px]:text-[10px] font-medium text-[var(--muted)]" aria-label={changed ? `${rising ? "Naik" : "Turun"} ${Math.abs(delta)} ${unit ?? "pH"} dari pembacaan sebelumnya` : "Belum ada perubahan"}>
       <DirectionIcon aria-hidden="true" className={`h-3 w-3 ${changed ? "text-[var(--accent)]" : "text-[var(--muted)]"}`} />
-      {snapshot.value === undefined ? "Menunggu data" : changed ? `${rising ? "+" : "−"}${Math.abs(delta).toFixed(digits)} ${unit ?? "pH"}` : "Tetap"}
+      {snapshot.value === undefined ? emptyMessage : changed ? `${rising ? "+" : "−"}${Math.abs(delta).toFixed(digits)} ${unit ?? "pH"}` : "Tetap"}
     </span>
   </>;
 }
