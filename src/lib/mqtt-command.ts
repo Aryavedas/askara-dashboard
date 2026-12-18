@@ -25,7 +25,17 @@ export function signCommand(value: unknown, secret: string, now = Date.now()) {
     if (typeof ppm !== "number" || !Number.isFinite(ppm) || ppm < (value.output === "cal-tds-one" ? 1 : 0.01) || ppm > (value.output === "cal-tds-one" ? 5000 : 499.99)) return null;
     settings = JSON.stringify({ referencePpm: ppm });
   }
-  const command = { id: value.id, output: value.output, durationMs: ["a", "b", "up", "down", "stop", "auto-on", "auto-off", "tds-mode-one", "tds-mode-three", "profile-set", "mode-auto", "mode-manual"].includes(value.output) || value.output.startsWith("cal-") ? 0 : 2000, expiresAt: now + 10000, ...(settings ? { settings } : {}) };
+  if (value.output === "wifi-config") {
+    const input = (value as Record<string, unknown>).settings;
+    if (!input || typeof input !== "object") return null;
+    const { ssid, password } = input as Record<string, unknown>;
+    if (typeof ssid !== "string" || typeof password !== "string") return null;
+    const ssidBytes = Buffer.byteLength(ssid, "utf8");
+    const passwordBytes = Buffer.byteLength(password, "utf8");
+    if (ssidBytes < 1 || ssidBytes > 32 || passwordBytes > 63 || (passwordBytes > 0 && passwordBytes < 8) || /[\u0000-\u001f\u007f]/.test(ssid) || /[\u0000-\u001f\u007f]/.test(password)) return null;
+    settings = JSON.stringify({ ssid, password });
+  }
+  const command = { id: value.id, output: value.output, durationMs: ["a", "b", "ab", "up", "down", "valve-in", "valve-out", "stop", "auto-on", "auto-off", "tds-mode-one", "tds-mode-three", "profile-set", "mode-auto", "mode-manual", "wifi-config"].includes(value.output) || value.output.startsWith("cal-") ? 0 : 2000, expiresAt: now + 10000, ...(settings ? { settings } : {}) };
   const canonical = `${command.id}|${command.output}|${command.durationMs}|${command.expiresAt}${settings ? `|${settings}` : ""}`;
   return { ...command, signature: createHmac("sha256", secret).update(canonical).digest("hex") };
 }

@@ -21,7 +21,7 @@ assert.equal(command.durationMs, 0);
 assert.deepEqual(JSON.parse(command.settings), settings);
 assert.equal(command.signature, createHmac("sha256", "key").update(`${command.id}|profile-set|0|11000|${command.settings}`).digest("hex"));
 assert.equal(signCommand({ id: "c".repeat(32), output: "a" }, "key", 1000).durationMs, 0); // manual dosing stays on until toggled off
-assert.equal(signCommand({ id: "c".repeat(32), output: "valve-in" }, "key", 1000).durationMs, 2000); // water valves remain momentary
+assert.equal(signCommand({ id: "c".repeat(32), output: "valve-in" }, "key", 1000).durationMs, 0); // manual valves stop on the next click
 for (const output of ["tds-mode-one", "tds-mode-three"]) assert.equal(signCommand({ id: "d".repeat(32), output }, "key", 1000).durationMs, 0);
 assert.notEqual(command.signature, createHmac("sha256", "key").update(`${command.id}|profile-set|0|11000|${command.settings.replace('"revision":1', '"revision":2')}`).digest("hex"));
 assert.equal(signCommand({ id: "a".repeat(32), output: "profile-set" }, "key"), null);

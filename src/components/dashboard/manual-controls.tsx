@@ -10,6 +10,7 @@ type ManualControlsProps = {
   calibrationActive?: boolean;
   highlighted?: string;
   activeOutput: string | null;
+  activeOutputs?: string[];
   pendingOutput: string | null;
   connected: boolean;
   controlMessage: string;
@@ -21,11 +22,13 @@ const mainValves = [
   { id: "valve-out", label: "Kurangi Air", pin: "IN2", icon: Minus },
 ];
 
-export function ManualControls({ activeOutput, pendingOutput, connected, plants, controlMessage, onRun, highlighted, operatorCode: code, onRequestAccess, calibrationActive = false }: ManualControlsProps) {
+export function ManualControls({ activeOutput, activeOutputs, pendingOutput, connected, plants, controlMessage, onRun, highlighted, operatorCode: code, onRequestAccess, calibrationActive = false }: ManualControlsProps) {
   const isBusy = !connected || Boolean(pendingOutput) || calibrationActive;
   function run(output: Output) { if (!code) { onRequestAccess(); return; } onRun(output, code); }
   const profile = activePlant(plants);
-  const pumpActive = ["a", "b", "up", "down"].includes(activeOutput ?? "");
+  const activeSet = new Set(activeOutputs ?? (activeOutput === "ab" ? ["a", "b"] : activeOutput ? [activeOutput] : []));
+  const pumpActive = ["a", "b", "ab", "up", "down"].some(output => activeSet.has(output)) || ["a", "b", "ab", "up", "down"].includes(activeOutput ?? "");
+  const valveActive = ["valve-in", "valve-out"].includes(activeOutput ?? "");
   const manualBusy = isBusy || profile?.mode !== "manual";
   const automationArmed = profile?.mode === "automatic" && plants?.armed === true;
 
@@ -50,13 +53,13 @@ export function ManualControls({ activeOutput, pendingOutput, connected, plants,
             Pompa nutrisi & pH
           </span>
           <span className="text-[10px] font-medium text-[var(--muted)]">
-            {!connected ? "Offline" : ["a", "b", "up", "down"].includes(activeOutput ?? "") ? "Memompa · klik lagi untuk berhenti" : pendingOutput ? "Menghubungkan…" : "Siaga"}
+            {!connected ? "Offline" : activeOutput === "ab" || (activeSet.has("a") && activeSet.has("b")) ? "Nutrisi AB Mix aktif · klik lagi untuk berhenti" : pumpActive ? "Pompa aktif · klik lagi untuk berhenti" : valveActive ? "Aliran aktif · klik lagi untuk berhenti" : pendingOutput ? "Menghubungkan…" : "Siaga"}
           </span>
         </div>
 
         <div className="divide-y divide-[var(--line)]">
           {dosingOutputs.map(({ id, label, pin, icon: OutputIcon }) => {
-            const active = activeOutput === id;
+            const active = id === "ab" ? activeOutput === "ab" || activeSet.has("a") || activeSet.has("b") : activeSet.has(id) || activeOutput === id;
 
             return (
               <button
@@ -66,7 +69,7 @@ export function ManualControls({ activeOutput, pendingOutput, connected, plants,
                 type="button"
                 aria-pressed={active}
                 aria-label={active ? `${label} aktif. Klik lagi untuk berhenti.` : label}
-                disabled={manualBusy || (activeOutput !== null && ["a", "b", "up", "down"].includes(activeOutput) && activeOutput !== id)}
+                disabled={manualBusy || (pumpActive && !active)}
                 onClick={() => run(id as Output)}
                 className={`group relative flex min-h-12 w-full items-center gap-3 px-1 py-2 text-left transition-colors ${
                   active
@@ -152,7 +155,7 @@ export function ManualControls({ activeOutput, pendingOutput, connected, plants,
                 id={`control-${id}`}
                 style={highlighted === `control-${id}` ? { outline: "2px solid var(--accent)", outlineOffset: 4, scrollMargin: 100 } : undefined}
                 type="button"
-                disabled={manualBusy || pumpActive}
+                disabled={manualBusy || pumpActive || (valveActive && activeOutput !== id)}
                 onClick={() => run(id as Output)}
                 className={`group flex items-center justify-between min-h-11 rounded-md border px-2.5 py-2 min-[720px]:px-3 min-[720px]:py-2.5 text-left transition-all ${
                   active

@@ -12,6 +12,7 @@ import { TelemetryPanel } from "@/components/dashboard/telemetry-panel";
 import { useTimeTheme } from "@/components/dashboard/use-time-theme";
 import { useTelemetry } from "@/components/dashboard/use-telemetry";
 import { ControlAccess } from "@/components/dashboard/control-access";
+import { WifiSettingsDialog } from "@/components/dashboard/wifi-settings-dialog";
 import { ManualControls } from "@/components/dashboard/manual-controls";
 import { TdsChart } from "@/components/dashboard/tds-chart";
 import { NavigationNote } from "@/components/dashboard/navigation-note";
@@ -41,7 +42,10 @@ export default function HomePage() {
   const [activeTab, setActiveTab] = useState<DashboardTab>("home");
   const [operatorCode, setOperatorCode] = useState("");
   const [controlAccessOpen, setControlAccessOpen] = useState(false);
+  const [wifiSettingsOpen, setWifiSettingsOpen] = useState(false);
   const openControlAccess = useCallback(() => setControlAccessOpen(true), []);
+  const openWifiSettings = useCallback(() => setWifiSettingsOpen(true), []);
+  const closeWifiSettings = useCallback(() => setWifiSettingsOpen(false), []);
   const contentRef = useRef<HTMLDivElement>(null);
   const telemetry = useTelemetry();
   const plant = activePlant(telemetry.deviceState?.plants);
@@ -74,7 +78,7 @@ export default function HomePage() {
       {destination && <NavigationNote key={noteId} message={destination.message} onDismiss={dismissNote} />}
       <main className="mx-auto w-full max-w-[1200px] px-2.5 pt-2.5 pb-3 min-[720px]:px-[22px] min-[720px]:pt-6 min-[720px]:pb-[38px] lg:w-[calc(100%-200px)] lg:max-w-[1080px]">
 
-        <DashboardHero connected={telemetry.connected} timestamp={telemetry.reading?.timestamp} />
+        <DashboardHero connected={telemetry.connected} timestamp={telemetry.reading?.timestamp} onOpenWifi={openWifiSettings} />
         {telemetry.error && <p role="status" className="mb-3 rounded-md border border-[var(--line)] bg-[var(--warning-bg)] px-3 py-2 text-xs leading-relaxed text-[var(--warning-ink)]">{telemetry.error}</p>}
         {telemetry.controlsConnected && telemetry.deviceState?.calibrationActive && <p role="status" className="mb-3 rounded-md bg-[var(--warning-bg)] px-3 py-2 text-xs leading-relaxed text-[var(--warning-ink)]">Kalibrasi aktif. Pembacaan berasal dari larutan standar; pompa dan pengisian dikunci. Selesaikan melalui Perangkat.</p>}
         <div ref={contentRef} id="dashboard-content" tabIndex={-1} className="scroll-mt-16 focus:outline-none">
@@ -86,13 +90,14 @@ export default function HomePage() {
           <DashboardMetrics profile={profile} reading={telemetry.reading} connected={telemetry.connected} onNavigate={smartNavigate} />
           <section className="grid items-start gap-3 min-[1100px]:grid-cols-[minmax(0,1.3fr)_minmax(340px,1fr)] min-[1100px]:gap-0 min-[1100px]:overflow-hidden min-[1100px]:rounded-md min-[1100px]:border min-[1100px]:border-[var(--line)] min-[1100px]:bg-[var(--surface)]">
             <TdsChart profile={profile} readings={telemetry.history} />
-            <ManualControls operatorCode={operatorCode} onRequestAccess={openControlAccess} plants={telemetry.deviceState?.plants} calibrationActive={telemetry.deviceState?.calibrationActive} highlighted={destination?.target} activeOutput={telemetry.controlsConnected ? telemetry.deviceState?.activeOutput ?? null : null} pendingOutput={telemetry.pendingOutput} connected={telemetry.controlsConnected} controlMessage={telemetry.controlMessage} onRun={telemetry.sendCommand} />
+            <ManualControls operatorCode={operatorCode} onRequestAccess={openControlAccess} plants={telemetry.deviceState?.plants} calibrationActive={telemetry.deviceState?.calibrationActive} highlighted={destination?.target} activeOutput={telemetry.controlsConnected ? telemetry.deviceState?.activeOutput ?? null : null} activeOutputs={telemetry.controlsConnected ? telemetry.deviceState?.activeOutputs : undefined} pendingOutput={telemetry.pendingOutput} connected={telemetry.controlsConnected} controlMessage={telemetry.controlMessage} onRun={telemetry.sendCommand} />
             {/* <ActivityFeed /> */}
           </section>
           </div>
         </div>
       </main>
       {controlAccessOpen && <ControlAccess code={operatorCode} onCode={setOperatorCode} connected={telemetry.controlsConnected} busy={Boolean(telemetry.pendingOutput) || Boolean(telemetry.deviceState?.calibrationActive) || Boolean(telemetry.deviceState?.activeOutput)} profile={plant} plants={telemetry.deviceState?.plants} message={telemetry.deviceState?.calibrationActive ? "Kalibrasi aktif." : telemetry.controlMessage} onStop={() => telemetry.sendCommand("stop", operatorCode)} onToggleAutomatic={enabled => changeControlMode(enabled ? "automatic" : "manual")} onClose={() => setControlAccessOpen(false)} />}
+      {wifiSettingsOpen && <WifiSettingsDialog connected={telemetry.controlsConnected} operatorCode={operatorCode} pendingOutput={telemetry.pendingOutput} controlMessage={telemetry.controlMessage} onRun={telemetry.sendCommand} onRequestAccess={openControlAccess} onClose={closeWifiSettings} />}
       <DashboardFooter />
       <MobileNavigation activeTab={activeTab} onNavigate={navigate} />
     </div>

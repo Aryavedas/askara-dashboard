@@ -10,8 +10,7 @@ export const metrics = [
 ];
 
 export const dosingOutputs = [
-  { id: "a", label: "Nutrisi A", pin: "IN5", icon: FlaskConical },
-  { id: "b", label: "Nutrisi B", pin: "IN6", icon: FlaskConical },
+  { id: "ab", label: "Nutrisi AB Mix", pin: "IN5 + IN6", icon: FlaskConical },
   { id: "up", label: "pH Up", pin: "IN7", icon: Droplets },
   { id: "down", label: "pH Down", pin: "IN8", icon: Droplets },
 ];
