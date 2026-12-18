@@ -13,7 +13,7 @@ const weatherLabel: Record<number, string> = {
   81: "Hujan Lokal", 82: "Hujan Lebat", 95: "Badai Petir",
 };
 
-export function DashboardHero({ connected = false, timestamp, onOpenWifi }: { connected?: boolean; timestamp?: string; onOpenWifi: () => void }) {
+export function DashboardHero({ connected = false, onOpenWifi }: { connected?: boolean; onOpenWifi: () => void }) {
   const [now, setNow] = useState<Date | null>(null);
   const heroImage = now ? heroImageAt(now) : "/greenhouse-hero-wide-pagi.png";
   const [weather, setWeather] = useState<{ temp: number; condition: string; humidity: number; windSpeed: number } | null>(null);
@@ -79,15 +79,9 @@ export function DashboardHero({ connected = false, timestamp, onOpenWifi }: { co
         sizes="(min-width: 1024px) 1080px, 100vw"
       />
 
-      <button type="button" onClick={onOpenWifi} aria-label="Buka pengaturan jaringan Wi-Fi ESP32" className="absolute right-2.5 top-2.5 z-10 max-w-[58%] rounded-md border border-[var(--line)]/60 bg-[var(--surface)]/90 px-2.5 py-2 text-left text-[var(--ink)] shadow-sm backdrop-blur-md transition-colors hover:bg-[var(--surface)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] sm:hidden">
-        <p role="status" className="flex items-center gap-1 text-[9px] font-medium"><span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-md ${connected ? "bg-[var(--accent)]" : "bg-neutral-400"}`} />{connected ? "Perangkat terhubung" : timestamp ? "Perangkat offline" : "Menunggu ESP32"}</p>
-        <p className="mt-0.5 text-[8px] leading-relaxed text-[var(--muted)]">{connected ? "Data langsung" : timestamp ? "Pembacaan terakhir" : "Menunggu data"}</p>
-        {timestamp && <time dateTime={timestamp} className="mt-1 block whitespace-nowrap text-[8px] tabular-nums text-[var(--muted)]">{new Date(timestamp).toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", second: "2-digit" })} WIB</time>}
-      </button>
-      <button type="button" onClick={onOpenWifi} aria-label="Buka pengaturan jaringan Wi-Fi ESP32" className="relative z-10 hidden max-w-[42%] rounded-md border border-[var(--line)]/60 bg-[var(--surface)]/85 px-3 py-2 text-left text-[var(--ink)] backdrop-blur-md transition-colors hover:bg-[var(--surface)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] sm:block">
-        <p role="status" className="flex items-center gap-1 text-[9px] font-medium sm:text-xs">{connected ? <Radio aria-hidden="true" className="h-3 w-3 shrink-0 text-[var(--accent)]" /> : <WifiOff aria-hidden="true" className="h-3 w-3 shrink-0 text-[var(--muted)]" />}{connected ? "Perangkat terhubung" : timestamp ? "Perangkat offline" : "Menunggu ESP32"}</p>
-        <p className="mt-0.5 text-[8px] leading-relaxed text-[var(--muted)] sm:text-[10px]">{connected ? "Data langsung dari tandon" : timestamp ? "Pembacaan terakhir" : "Menunggu data dari tandon"}</p>
-        {timestamp && <time dateTime={timestamp} className="mt-1 block whitespace-nowrap text-[8px] tabular-nums text-[var(--muted)] sm:text-[10px]">{new Date(timestamp).toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", second: "2-digit" })} WIB</time>}
+      <button type="button" onClick={onOpenWifi} aria-label={`${connected ? "Online" : "Offline"}, buka pengaturan Wi-Fi ESP32`} className="absolute right-2.5 top-2.5 z-10 inline-flex min-h-9 items-center gap-1.5 rounded-md border border-[var(--line)]/60 bg-[var(--surface)]/90 px-2.5 text-xs font-medium text-[var(--ink)] backdrop-blur-md transition-colors hover:bg-[var(--surface)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] sm:static sm:px-3">
+        {connected ? <Radio aria-hidden="true" className="h-3.5 w-3.5 text-[var(--accent)]" /> : <WifiOff aria-hidden="true" className="h-3.5 w-3.5 text-[var(--muted)]" />}
+        <span role="status">{connected ? "Online" : "Offline"}</span>
       </button>
       <div className="absolute bottom-2.5 right-2.5 z-10 rounded-md border border-[var(--line)]/60 bg-[var(--surface)]/85 px-2.5 py-1.5 text-[var(--ink)] backdrop-blur-md sm:hidden">
         <p className="flex items-center justify-end gap-1 text-[8px] text-[var(--muted)]"><MapPin aria-hidden="true" className="h-2.5 w-2.5" />Demangan{today ? ` · ${today}` : ""}</p>

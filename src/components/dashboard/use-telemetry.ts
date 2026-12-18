@@ -18,6 +18,7 @@ export function useTelemetry() {
   const [error, setError] = useState<string | null>(null);
   const [pendingOutput, setPendingOutput] = useState<string | null>(null);
   const [controlMessage, setControlMessage] = useState("");
+  const [controlFailed, setControlFailed] = useState(false);
   const pending = useRef<{ id: string; sentAt: number } | null>(null);
   const pendingOutputRef = useRef<Output | null>(null);
   const online = useRef(false);
@@ -42,6 +43,7 @@ export function useTelemetry() {
         sending.current = false;
         setPendingOutput(null);
         setControlMessage("Belum ada konfirmasi ESP32. Periksa kondisi perangkat sebelum mengulang.");
+        setControlFailed(true);
       }
     }
     async function loadHistory() {
@@ -108,6 +110,7 @@ export function useTelemetry() {
                 pending.current = null;
                 sending.current = false;
                 setPendingOutput(null);
+                setControlFailed(data.status === "rejected");
                 setControlMessage(data.status === "completed" ? (typeof data.reason === "string" && data.reason ? data.reason : "Selesai · dikonfirmasi ESP32.") : `Ditolak ESP32: ${typeof data.reason === "string" ? data.reason : "periksa perangkat"}`);
               } else if (data.status === "running") setControlMessage(pendingOutputRef.current === "wifi-config" ? (typeof data.reason === "string" && data.reason ? data.reason : "Mencoba jaringan Wi-Fi baru…") : pendingOutputRef.current?.startsWith("cal-") ? "Memeriksa pembacaan di ESP32…" : "Relay aktif · dikonfirmasi ESP32.");
             }
@@ -128,17 +131,19 @@ export function useTelemetry() {
 
   async function sendCommand(output: Output, code: string, settings?: CommandSettings) {
     if (!online.current || (sending.current && output !== "stop")) return;
-    if (!code) { setControlMessage("Masukkan kode akses kontrol dahulu."); return; }
+    if (!code) { setControlFailed(true); setControlMessage("Masukkan kode akses kontrol dahulu."); return; }
     const id = crypto.randomUUID().replaceAll("-", "");
     pending.current = { id, sentAt: Date.now() };
     sending.current = true;
     pendingOutputRef.current = output;
     setPendingOutput(output);
+    setControlFailed(false);
     setControlMessage("Mengirim · menunggu konfirmasi ESP32…");
     try {
       const response = await fetch("/api/control", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${code}` }, body: JSON.stringify({ id, output, ...(settings ? { settings } : {}) }), signal: AbortSignal.timeout(10000) });
       const result = await response.json();
       if (!response.ok && pending.current?.id === id) {
+        setControlFailed(true);
         if (response.status !== 502) {
           pending.current = null;
           sending.current = false;
@@ -148,9 +153,10 @@ export function useTelemetry() {
       }
     } catch (cause) {
       if (pending.current?.id !== id) return;
+      setControlFailed(true);
       // Paket mungkin sudah dikirim sebelum HTTP terputus; tunggu ACK/timeout, jangan otomatis kirim ulang.
       setControlMessage(cause instanceof Error ? cause.message : "Konfirmasi belum diterima.");
     }
   }
-  return { reading, history, liveHistory, connected, controlsConnected, error, simulated: false, deviceState, pendingOutput, controlMessage, sendCommand };
+  return { reading, history, liveHistory, connected, controlsConnected, error, simulated: false, deviceState, pendingOutput, controlMessage, controlFailed, sendCommand };
 }

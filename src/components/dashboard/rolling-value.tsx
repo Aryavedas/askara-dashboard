@@ -1,9 +1,8 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Minus } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
-export function RollingValue({ value, digits, unit, emptyMessage = "Menunggu data" }: { value: number | undefined; digits: number; unit?: string; emptyMessage?: string }) {
+export function RollingValue({ value, digits, unit }: { value: number | undefined; digits: number; unit?: string }) {
   const [snapshot, setSnapshot] = useState({ value: value, previous: value, rolling: false });
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -18,7 +17,6 @@ export function RollingValue({ value, digits, unit, emptyMessage = "Menunggu dat
   }, [snapshot.value, snapshot.rolling]);
   const delta = snapshot.value !== undefined && snapshot.previous !== undefined ? Number((snapshot.value - snapshot.previous).toFixed(digits)) : 0;
   const rising = delta > 0;
-  const changed = delta !== 0;
   const animateStrip = useCallback((element: HTMLSpanElement | null) => {
     if (!element || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const animation = element.animate(
@@ -34,7 +32,6 @@ export function RollingValue({ value, digits, unit, emptyMessage = "Menunggu dat
   const width = snapshot.rolling ? Math.max(currentText.length, previousText.length) : currentText.length;
   const characters = currentText.padStart(width, " ").split("");
   const previousCharacters = previousText.padStart(width, " ");
-  const DirectionIcon = changed ? rising ? ArrowUp : ArrowDown : Minus;
 
   return <>
     <div className="mt-2 min-[720px]:mt-4 flex min-h-9 min-[720px]:min-h-10 items-baseline gap-1.5">
@@ -54,9 +51,5 @@ export function RollingValue({ value, digits, unit, emptyMessage = "Menunggu dat
       </strong>
       {unit && <span className="text-[10px] min-[720px]:text-xs font-medium text-[var(--muted)]">{unit}</span>}
     </div>
-    <span className="mt-1 flex h-4 items-center gap-1 text-[9px] min-[720px]:text-[10px] font-medium text-[var(--muted)]" aria-label={changed ? `${rising ? "Naik" : "Turun"} ${Math.abs(delta)} ${unit ?? "pH"} dari pembacaan sebelumnya` : "Belum ada perubahan"}>
-      <DirectionIcon aria-hidden="true" className={`h-3 w-3 ${changed ? "text-[var(--accent)]" : "text-[var(--muted)]"}`} />
-      {snapshot.value === undefined ? emptyMessage : changed ? `${rising ? "+" : "−"}${Math.abs(delta).toFixed(digits)} ${unit ?? "pH"}` : "Tetap"}
-    </span>
   </>;
 }

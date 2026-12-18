@@ -28,7 +28,6 @@ export function ManualControls({ activeOutput, activeOutputs, pendingOutput, con
   const profile = activePlant(plants);
   const activeSet = new Set(activeOutputs ?? (activeOutput === "ab" ? ["a", "b"] : activeOutput ? [activeOutput] : []));
   const abPartial = activeSet.has("a") !== activeSet.has("b");
-  const abActive = activeSet.has("a") && activeSet.has("b");
   const pumpActive = ["a", "b", "ab", "up", "down"].some(output => activeSet.has(output)) || ["a", "b", "ab", "up", "down"].includes(activeOutput ?? "");
   const valveActive = ["valve-in", "valve-out"].includes(activeOutput ?? "");
   const manualBusy = isBusy || profile?.mode !== "manual";
@@ -40,13 +39,10 @@ export function ManualControls({ activeOutput, activeOutputs, pendingOutput, con
         <h2 className="flex items-center gap-2 text-xs font-semibold text-[var(--ink)]"><SlidersHorizontal aria-hidden="true" className="h-3.5 w-3.5 text-[var(--accent)]" />Kontrol</h2>
         <button type="button" aria-haspopup="dialog" onClick={onRequestAccess} className="flex min-h-8 items-center gap-1.5 text-[11px] font-medium text-[var(--accent)]"><LockKeyhole aria-hidden="true" className="h-3.5 w-3.5" />Akses & status</button>
       </div>
-      <div className="border-b border-[var(--line)] px-3 py-2 min-[720px]:px-4">
-        {!connected ? <p role="status" className="text-[10px] text-[var(--muted)]">Perangkat offline · kendali belum tersedia</p>
-          : !profile ? <p role="status" className="text-[10px] text-[var(--muted)]">Menunggu status kendali dari perangkat</p>
-          : automationArmed ? <div><p role="status" className="text-[10px] font-medium text-[var(--accent)]">Otomatis aktif · tombol manual terkunci</p><p className="mt-1 text-[10px] leading-relaxed text-[var(--muted)]">{plants?.reason || "Sistem memantau kondisi air."}</p></div>
-          : profile.mode === "automatic" ? <div className="flex items-center justify-between gap-2"><p role="status" className="text-[10px] leading-relaxed text-[var(--warning-ink)]">Otomatis dijeda · kendali manual terkunci</p><button type="button" onClick={onRequestAccess} className="min-h-9 shrink-0 rounded-md px-2 text-[10px] font-semibold text-[var(--accent)]">Aktifkan otomatis</button></div>
-          : <p role="status" className="text-[10px] font-medium text-[var(--muted)]">Mode manual · kendali jarak jauh aktif</p>}
-      </div>
+      {connected && profile && <div className="flex items-center justify-between gap-2 border-b border-[var(--line)] px-3 py-1 min-[720px]:px-4">
+        <p role="status" className="text-[11px] font-medium text-[var(--muted)]">{automationArmed ? "Otomatis" : profile.mode === "automatic" ? "Otomatis dijeda" : "Manual"}</p>
+        {profile.mode === "automatic" && !automationArmed && <button type="button" onClick={onRequestAccess} className="min-h-9 rounded-md px-2 text-[11px] font-semibold text-[var(--accent)]">Aktifkan</button>}
+      </div>}
       {controlMessage && <p role="status" className="px-4 pt-2 text-[10px] leading-relaxed text-[var(--muted)]">{controlMessage}</p>}
       {/* Bagian 1: Dosing Pumps (Pompa Nutrisi / pH) */}
       <div className="px-3 py-2.5 min-[720px]:px-4">
@@ -54,9 +50,7 @@ export function ManualControls({ activeOutput, activeOutputs, pendingOutput, con
           <span className="text-[10px] font-medium text-[var(--muted)]">
             Pompa nutrisi & pH
           </span>
-          <span className="text-[10px] font-medium text-[var(--muted)]">
-            {!connected ? "Offline" : abPartial ? "Perintah AB belum lengkap" : abActive ? "AB Mix diperintahkan aktif · klik lagi untuk berhenti" : pumpActive ? "Pompa diperintahkan aktif · klik lagi untuk berhenti" : valveActive ? "Aliran aktif · klik lagi untuk berhenti" : pendingOutput ? "Menghubungkan…" : "Siaga"}
-          </span>
+          {abPartial && <span role="status" className="text-[10px] text-[var(--warning-ink)]">AB belum lengkap</span>}
         </div>
 
         <div className="divide-y divide-[var(--line)]">
