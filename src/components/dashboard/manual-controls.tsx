@@ -27,6 +27,8 @@ export function ManualControls({ activeOutput, activeOutputs, pendingOutput, con
   function run(output: Output) { if (!code) { onRequestAccess(); return; } onRun(output, code); }
   const profile = activePlant(plants);
   const activeSet = new Set(activeOutputs ?? (activeOutput === "ab" ? ["a", "b"] : activeOutput ? [activeOutput] : []));
+  const abPartial = activeSet.has("a") !== activeSet.has("b");
+  const abActive = activeSet.has("a") && activeSet.has("b");
   const pumpActive = ["a", "b", "ab", "up", "down"].some(output => activeSet.has(output)) || ["a", "b", "ab", "up", "down"].includes(activeOutput ?? "");
   const valveActive = ["valve-in", "valve-out"].includes(activeOutput ?? "");
   const manualBusy = isBusy || profile?.mode !== "manual";
@@ -53,7 +55,7 @@ export function ManualControls({ activeOutput, activeOutputs, pendingOutput, con
             Pompa nutrisi & pH
           </span>
           <span className="text-[10px] font-medium text-[var(--muted)]">
-            {!connected ? "Offline" : activeOutput === "ab" || (activeSet.has("a") && activeSet.has("b")) ? "Nutrisi AB Mix aktif · klik lagi untuk berhenti" : pumpActive ? "Pompa aktif · klik lagi untuk berhenti" : valveActive ? "Aliran aktif · klik lagi untuk berhenti" : pendingOutput ? "Menghubungkan…" : "Siaga"}
+            {!connected ? "Offline" : abPartial ? "Perintah AB belum lengkap" : abActive ? "AB Mix diperintahkan aktif · klik lagi untuk berhenti" : pumpActive ? "Pompa diperintahkan aktif · klik lagi untuk berhenti" : valveActive ? "Aliran aktif · klik lagi untuk berhenti" : pendingOutput ? "Menghubungkan…" : "Siaga"}
           </span>
         </div>
 
