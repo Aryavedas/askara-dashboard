@@ -35,7 +35,7 @@ export function signCommand(value: unknown, secret: string, now = Date.now()) {
     if (ssidBytes < 1 || ssidBytes > 32 || passwordBytes > 63 || (passwordBytes > 0 && passwordBytes < 8) || /[\u0000-\u001f\u007f]/.test(ssid) || /[\u0000-\u001f\u007f]/.test(password)) return null;
     settings = JSON.stringify({ ssid, password });
   }
-  const command = { id: value.id, output: value.output, durationMs: ["a", "b", "ab", "up", "down", "valve-in", "valve-out", "stop", "auto-on", "auto-off", "tds-mode-one", "tds-mode-three", "profile-set", "mode-auto", "mode-manual", "wifi-config"].includes(value.output) || value.output.startsWith("cal-") ? 0 : 2000, expiresAt: now + 10000, ...(settings ? { settings } : {}) };
+  const command = { id: value.id, output: value.output, durationMs: ["a", "b", "ab", "up", "down", "valve-out", "stop", "tds-mode-one", "tds-mode-three", "profile-set", "mode-auto", "mode-manual", "wifi-config"].includes(value.output) || value.output.startsWith("cal-") ? 0 : 2000, expiresAt: now + 10000, ...(settings ? { settings } : {}) };
   const canonical = `${command.id}|${command.output}|${command.durationMs}|${command.expiresAt}${settings ? `|${settings}` : ""}`;
   return { ...command, signature: createHmac("sha256", secret).update(canonical).digest("hex") };
 }

@@ -2,7 +2,6 @@ import { ChevronRight } from "lucide-react";
 
 const activities = [
   { dot: "bg-[#72B82F]", title: "Telemetry diterima", detail: "4 sensor diperbarui", time: "5 dtk" },
-  { dot: "bg-[#2F9988]", title: "Level air penuh", detail: "Valve masuk ditutup", time: "18 mnt" },
   { dot: "bg-[#A58108]", title: "TDS mendekati batas", detail: "Terendah 754 ppm", time: "2 jam" },
 ];
 

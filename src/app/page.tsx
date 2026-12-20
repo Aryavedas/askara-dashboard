@@ -54,7 +54,7 @@ export default function HomePage() {
     if (!operatorCode) { openControlAccess(); return; }
     const state = telemetry.deviceState?.plants;
     if (!plant || !state || !telemetry.controlsConnected || telemetry.pendingOutput || telemetry.deviceState?.calibrationActive) return;
-    const flags = mode === "automatic" ? { autoFill: true, autoPh: true, autoTds: true } : { autoFill: plant.autoFill, autoPh: plant.autoPh, autoTds: plant.autoTds };
+    const flags = mode === "automatic" ? { autoPh: true, autoTds: true } : { autoPh: plant.autoPh, autoTds: plant.autoTds };
     telemetry.sendCommand(mode === "automatic" ? "mode-auto" : "mode-manual", operatorCode, { revision: state.revision, profile: { ...plant, ...flags, mode } });
   }
   function navigate(tab: DashboardTab) {
@@ -96,7 +96,7 @@ export default function HomePage() {
           </div>
         </div>
       </main>
-      {controlAccessOpen && <ControlAccess code={operatorCode} onCode={setOperatorCode} connected={telemetry.controlsConnected} busy={Boolean(telemetry.pendingOutput) || Boolean(telemetry.deviceState?.calibrationActive) || Boolean(telemetry.deviceState?.activeOutput)} profile={plant} plants={telemetry.deviceState?.plants} message={telemetry.deviceState?.calibrationActive ? "Kalibrasi aktif." : telemetry.controlMessage} onStop={() => telemetry.sendCommand("stop", operatorCode)} onToggleAutomatic={enabled => changeControlMode(enabled ? "automatic" : "manual")} onClose={() => setControlAccessOpen(false)} />}
+      {controlAccessOpen && <ControlAccess code={operatorCode} onCode={setOperatorCode} connected={telemetry.controlsConnected} busy={Boolean(telemetry.pendingOutput) || Boolean(telemetry.deviceState?.calibrationActive)} profile={plant} plants={telemetry.deviceState?.plants} message={telemetry.deviceState?.calibrationActive ? "Kalibrasi aktif." : telemetry.controlMessage} onStop={() => telemetry.sendCommand("stop", operatorCode)} onToggleAutomatic={enabled => changeControlMode(enabled ? "automatic" : "manual")} onClose={() => setControlAccessOpen(false)} />}
       {wifiSettingsOpen && <WifiSettingsDialog connected={telemetry.controlsConnected} operatorCode={operatorCode} pendingOutput={telemetry.pendingOutput} controlMessage={telemetry.controlMessage} onRun={telemetry.sendCommand} onRequestAccess={openControlAccess} onClose={closeWifiSettings} />}
       <DashboardFooter />
       <MobileNavigation activeTab={activeTab} onNavigate={navigate} />

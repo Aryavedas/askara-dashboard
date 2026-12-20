@@ -6,7 +6,7 @@ import { parseDeviceState } from "./mqtt-protocol.ts";
 import { imageType, MAX_IMAGE_BYTES } from "./plant-image.ts";
 
 assert.deepEqual(parsePlantProfile(DEFAULT_PROFILE), DEFAULT_PROFILE);
-for (const patch of [{ phMax: 5 }, { tdsMax: 1060 }, { mixSeconds: 3 }, { tempMin: NaN }, { liters: "40" }, { autoFill: "yes" }, { name: " ", id: "bad/id" }, { imageUrl: "javascript:alert(1)" }, { imageUrl: "https://example.com/\nimage" }]) assert.equal(parsePlantProfile({ ...DEFAULT_PROFILE, ...patch }), null);
+for (const patch of [{ phMax: 5 }, { tdsMax: 1060 }, { mixSeconds: 3 }, { tempMin: NaN }, { liters: "40" }, { name: " ", id: "bad/id" }, { imageUrl: "javascript:alert(1)" }, { imageUrl: "https://example.com/\nimage" }]) assert.equal(parsePlantProfile({ ...DEFAULT_PROFILE, ...patch }), null);
 const state = { revision: 1, activeId: "kangkung", profiles: [DEFAULT_PROFILE], armed: false, reason: "Manual" };
 assert.deepEqual(parsePlantState(state), state);
 const compact = { ...state, profiles: undefined };
@@ -21,7 +21,7 @@ assert.equal(command.durationMs, 0);
 assert.deepEqual(JSON.parse(command.settings), settings);
 assert.equal(command.signature, createHmac("sha256", "key").update(`${command.id}|profile-set|0|11000|${command.settings}`).digest("hex"));
 assert.equal(signCommand({ id: "c".repeat(32), output: "a" }, "key", 1000).durationMs, 0); // manual dosing stays on until toggled off
-assert.equal(signCommand({ id: "c".repeat(32), output: "valve-in" }, "key", 1000).durationMs, 0); // manual valves stop on the next click
+assert.equal(signCommand({ id: "c".repeat(32), output: "valve-out" }, "key", 1000).durationMs, 0); // manual valves stop on the next click
 for (const output of ["tds-mode-one", "tds-mode-three"]) assert.equal(signCommand({ id: "d".repeat(32), output }, "key", 1000).durationMs, 0);
 assert.notEqual(command.signature, createHmac("sha256", "key").update(`${command.id}|profile-set|0|11000|${command.settings.replace('"revision":1', '"revision":2')}`).digest("hex"));
 assert.equal(signCommand({ id: "a".repeat(32), output: "profile-set" }, "key"), null);

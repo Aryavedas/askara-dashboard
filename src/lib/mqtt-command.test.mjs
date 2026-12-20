@@ -16,9 +16,13 @@ const ab = signCommand({ id: "d".repeat(32), output: "ab" }, key, 1000);
 assert.equal(ab.durationMs, 0); // Nutrisi A and B are controlled as one simultaneous output.
 assert.equal(command.expiresAt, 11000);
 assert.equal(command.signature, createHmac("sha256", key).update(`${command.id}|a|0|11000`).digest("hex"));
-for (const output of ["a", "b", "up", "down", "valve-in", "valve-out"]) {
+for (const output of ["a", "b", "up", "down", "valve-out"]) {
   assert.equal(signCommand({ id: "c".repeat(32), output }, key, 1000).durationMs, 0);
 }
+for (const output of ["valve-in", "auto-on", "auto-off", "cal-level-full", "cal-level-low", "cal-level-reset"]) {
+  assert.equal(signCommand({ id: "c".repeat(32), output }, key, 1000), null);
+}
+assert.deepEqual(parseDeviceState({ timestamp: 1, activeOutput: "valve-in", activeOutputs: ["valve-in", "a"] }), { timestamp: 1, activeOutput: null, activeOutputs: ["a"] });
 const wifi = signCommand({ id: "f".repeat(32), output: "wifi-config", settings: { ssid: "Greenhouse", password: "test-pass-123" } }, key, 1000);
 assert.equal(wifi.durationMs, 0);
 assert.equal(wifi.settings, JSON.stringify({ ssid: "Greenhouse", password: "test-pass-123" }));

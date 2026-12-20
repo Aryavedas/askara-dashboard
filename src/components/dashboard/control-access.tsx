@@ -34,6 +34,8 @@ export function ControlAccess({ code, onCode, connected, busy, profile, plants, 
           </button>
         </div>
         <p role="status" className="mt-2 text-[10px] leading-relaxed text-[var(--muted)]">{modeDetail}</p>
+        {automaticPaused && <button type="button" disabled={!connected || busy || !code} onClick={() => onToggleAutomatic(false)} className="mt-2 min-h-9 rounded-md px-2 text-xs font-semibold text-[var(--accent)] disabled:opacity-40">Gunakan manual</button>}
+
       </section>
       <div className="border-t border-[var(--line)] pt-4"><button type="button" disabled={!connected || !code} onClick={onStop} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md px-2 text-[11px] font-medium text-[var(--warning-ink)] disabled:opacity-40"><Square aria-hidden="true" className="h-3 w-3" />Hentikan semua</button></div>
       {message && <p role="status" className="text-[11px] leading-relaxed text-[var(--muted)]">{message}</p>}

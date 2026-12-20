@@ -8,12 +8,11 @@ import type { Reading } from "./use-telemetry";
 export type DeviceInfo = { key: string; name: string; description: string; pin: string; metric: string };
 
 const information: Record<string, { purpose: string; wiring: string[]; notes: string[] }> = {
-  esp32: { purpose: "Membaca sensor, mengendalikan relay, dan mengirim data ke dashboard.", wiring: ["ADS1115: SDA GPIO21 · SCL GPIO22", "Suhu GPIO4 · pelampung GPIO27", "Pompa GPIO16 / 17 / 18 / 19 · valve GPIO15 / 2"], notes: ["Data langsung dikirim melalui MQTT; Supabase menyimpan riwayat.", "Kontrol menunggu konfirmasi ESP32. Status offline menampilkan pembacaan terakhir."] },
+  esp32: { purpose: "Membaca sensor, mengendalikan relay, dan mengirim data ke dashboard.", wiring: ["ADS1115: SDA GPIO21 · SCL GPIO22", "Suhu GPIO4", "Pompa GPIO16 / 17 / 18 / 19 · katup keluar GPIO2"], notes: ["Data langsung dikirim melalui MQTT; Supabase menyimpan riwayat.", "Kontrol menunggu konfirmasi ESP32. Status offline menampilkan pembacaan terakhir."] },
   ph: { purpose: "Mengukur tingkat keasaman larutan nutrisi menggunakan probe pH dan modul analog.", wiring: ["Modul pH: VCC 5V · GND bersama", "Analog → 20 kΩ → titik A0 ADS1115 → 10 kΩ → GND", "Tegangan Po dihitung dari pembacaan A0 × 3"], notes: ["Gunakan buffer 4,01; 6,86; dan 9,18 sesuai label larutan.", "Bilas probe dengan air deionisasi atau akuades di antara buffer. Jangan mengembalikan cairan bekas ke botol asal.", "Angka stabil tidak membuktikan probe terendam atau buffer yang dipakai sudah benar."] },
   tds: { purpose: "Mengukur kepekatan zat terlarut. Hasil ppm bergantung pada skala dan kalibrasi larutan standar.", wiring: ["TDS (+) → 3V3 bersama", "TDS (−) → GND bersama", "TDS (A) → ADS1115 A1"], notes: ["Gunakan larutan standar 500 dan 1.000 ppm sesuai skala alat.", "Suhu air dipakai untuk kompensasi pembacaan. Sensor suhu harus terbaca saat kalibrasi.", "TDS rendah tidak bisa membuktikan probe berada di luar air."] },
   temperature: { purpose: "Mengukur suhu air tandon dengan probe DS18B20.", wiring: ["Modul VCC → 3V3 · GND → GND bersama", "Modul DAT → GPIO4 (D4)"], notes: ["Celupkan bagian probe tahan air; jaga konektor dan modul tetap kering.", "Suhu digunakan sebagai masukan kompensasi TDS. Nilai tidak tersedia jika sensor terputus."] },
-  relay: { purpose: "Mengaktifkan empat pompa dosis serta katup air masuk dan keluar.", wiring: ["IN5 → GPIO16 · Nutrisi A", "IN6 → GPIO17 · Nutrisi B", "IN7 → GPIO18 · pH Up", "IN8 → GPIO19 · pH Down", "IN1 → GPIO15 · Isi air", "IN2 → GPIO2 · Kurangi air"], notes: ["Tombol Nutrisi AB Mix menyalakan pompa A dan B bersamaan. Tombol yang sama menghentikan keduanya. Katup juga berhenti saat batas pelampung tercapai.", "Mode otomatis menjalankan pompa A dan B bersamaan selama 3 menit, mencampur larutan, lalu mengukur ulang.", "Gunakan catu daya sesuai beban pompa. GPIO ESP32 hanya mengirim sinyal kontrol relay."] },
-  level: { purpose: "Membaca posisi pelampung untuk menghentikan isi air saat tandon penuh dan mencegah pompa berjalan saat tandon rendah.", wiring: ["Kabel pelampung → GPIO27", "Satu posisi kalibrasi saat tandon penuh", "Satu posisi kalibrasi saat tandon rendah/kosong"], notes: ["Kalibrasi dilakukan dari web dan disimpan di ESP32.", "Mode otomatis baru aktif setelah kedua posisi terbaca berbeda.", "Jika posisi penuh dan rendah terbaca sama, periksa gerak dan sambungan pelampung."] },
+  relay: { purpose: "Mengaktifkan empat pompa dosis serta katup air keluar.", wiring: ["IN5 → GPIO16 · Nutrisi A", "IN6 → GPIO17 · Nutrisi B", "IN7 → GPIO18 · pH Up", "IN8 → GPIO19 · pH Down", "IN2 → GPIO2 · Kurangi air"], notes: ["Tombol Nutrisi AB Mix menyalakan pompa A dan B bersamaan. Tombol yang sama menghentikan keduanya. Katup keluar berhenti setelah 3 menit atau saat kontrol terputus.", "Mode otomatis menjalankan pompa A dan B bersamaan selama 3 menit, mencampur larutan, lalu mengukur ulang.", "Gunakan catu daya sesuai beban pompa. GPIO ESP32 hanya mengirim sinyal kontrol relay."] },
 };
 
 type Props = {
@@ -36,30 +35,25 @@ export function DeviceDetails({ device, reading, connected, deviceState, pending
   const [tdsMode, setTdsMode] = useState<"one" | "three">(() => reading?.calibration?.tdsModel === "field-one-point-v1" ? "one" : "three");
   const [confirmed, setConfirmed] = useState(false);
   const [resetConfirm, setResetConfirm] = useState(false);
-  const [levelResetConfirm, setLevelResetConfirm] = useState(false);
   const [requested, setRequested] = useState(false);
   const [view, setView] = useState("calibration");
   const isPh = device.key === "ph";
-  const isLevel = device.key === "level";
-  const floatRaw = deviceState?.floatRaw ?? -1;
-  const fullRaw = deviceState?.levelFullRaw ?? -1;
-  const lowRaw = deviceState?.levelLowRaw ?? -1;
-  const calibratable = isPh || device.key === "tds" || isLevel;
+  const calibratable = isPh || device.key === "tds";
   const info = information[device.key];
   const calibration = reading?.calibration;
   const active = connected && deviceState?.calibrationActive === true;
   const stable = active && Boolean(isPh ? calibration?.phStable : calibration?.tdsStable);
-  const points = isPh ? ["4,01", "6,86", "9,18"] : isLevel ? [] : tdsMode === "one" ? ["Air keran"] : ["500", "1.000", "Air keran"];
+  const points = isPh ? ["4,01", "6,86", "9,18"] : tdsMode === "one" ? ["Air keran"] : ["500", "1.000", "Air keran"];
   const commands: Output[] = isPh ? ["cal-ph401", "cal-ph686", "cal-ph918"] : ["cal-tds500", "cal-tds1000", "cal-tdsref"];
   const saved = isPh ? calibration?.ph : calibration?.tds;
   const voltage = isPh ? calibration?.phVoltage : calibration?.tdsVoltage;
-  const signalInvalid = !isLevel && (voltage == null || voltage <= 0);
-  const calibrationIssue = isLevel ? !connected ? "Perangkat belum terhubung." : floatRaw < 0 ? "Pembacaan pelampung belum tersedia." : null : !connected ? "Perangkat belum terhubung." : !calibration ? "Data kalibrasi belum diterima." : voltage == null ? "Pembacaan sensor belum tersedia." : voltage <= 0 ? `Sinyal ${isPh ? "pH" : "TDS"} belum valid. Periksa sambungan ${isPh ? "A0" : "A1"} dan GND.` : null;
-  const referenceInvalid = !isPh && !isLevel && tdsMode === "three" && selected === 2 && (!Number.isFinite(Number(referencePpm)) || Number(referencePpm) < 0.01 || Number(referencePpm) >= 500);
-  const captureReady = active && (isLevel || (isPh ? (calibration?.phReady ?? calibration?.phStable) === true : stable));
+  const signalInvalid = (voltage == null || voltage <= 0);
+  const calibrationIssue = !connected ? "Perangkat belum terhubung." : !calibration ? "Data kalibrasi belum diterima." : voltage == null ? "Pembacaan sensor belum tersedia." : voltage <= 0 ? `Sinyal ${isPh ? "pH" : "TDS"} belum valid. Periksa sambungan ${isPh ? "A0" : "A1"} dan GND.` : null;
+  const referenceInvalid = !isPh && tdsMode === "three" && selected === 2 && (!Number.isFinite(Number(referencePpm)) || Number(referencePpm) < 0.01 || Number(referencePpm) >= 500);
+  const captureReady = active && (isPh ? (calibration?.phReady ?? calibration?.phStable) === true : stable);
   const busy = Boolean(pendingOutput);
-  const unavailable = !connected || (!isLevel && !calibration) || busy;
-  const onePointUnsupported = !isPh && !isLevel && tdsMode === "one" && calibration?.tdsOnePointSupported !== true;
+  const unavailable = !connected || (!calibration) || busy;
+  const onePointUnsupported = !isPh && tdsMode === "one" && calibration?.tdsOnePointSupported !== true;
   function run(output: Output) { if (!code) { onRequestAccess(); return; } setRequested(true); setConfirmed(false); setResetConfirm(false); onRun(output, code, output === "cal-tdsref" || output === "cal-tds-one" ? { referencePpm: Number(referencePpm) } : undefined); }
   function chooseTdsMode(mode: "one" | "three") {
     setTdsMode(mode); setSelected(0); setConfirmed(false);
@@ -82,19 +76,8 @@ export function DeviceDetails({ device, reading, connected, deviceState, pending
         <div className="min-w-0"><h2 id="device-detail-title" className="text-sm font-semibold sm:text-base">{device.name}</h2><p className="mt-2 flex flex-wrap items-center gap-2 text-[11px] sm:text-xs"><strong className="font-medium tabular-nums">{device.metric}</strong><span className="text-[var(--muted)]">{connected ? "Langsung · Online" : "Data terakhir · Offline"}</span></p></div>
         <button type="button" onClick={onClose} aria-label="Tutup detail perangkat" className="-mr-2 -mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-md hover:bg-[var(--surface-soft)]"><X aria-hidden="true" className="h-4 w-4" /></button>
       </header>
-      {calibratable && <nav aria-label="Menu detail sensor" className="grid shrink-0 grid-cols-3 border-b border-[var(--line)] px-3">{[{ id: "calibration", label: "Kalibrasi" }, { id: "saved", label: isLevel ? "Status" : "Tersimpan" }, { id: "info", label: "Informasi" }].map(item => <button key={item.id} type="button" aria-pressed={view === item.id} onClick={() => setView(item.id)} className={`min-h-11 border-b-2 px-1 text-[11px] font-medium transition-colors sm:text-xs ${view === item.id ? "border-[var(--accent)] text-[var(--accent)]" : "border-transparent text-[var(--muted)] hover:text-[var(--ink)]"}`}>{item.label}</button>)}</nav>}
+      {calibratable && <nav aria-label="Menu detail sensor" className="grid shrink-0 grid-cols-3 border-b border-[var(--line)] px-3">{[{ id: "calibration", label: "Kalibrasi" }, { id: "saved", label: "Tersimpan" }, { id: "info", label: "Informasi" }].map(item => <button key={item.id} type="button" aria-pressed={view === item.id} onClick={() => setView(item.id)} className={`min-h-11 border-b-2 px-1 text-[11px] font-medium transition-colors sm:text-xs ${view === item.id ? "border-[var(--accent)] text-[var(--accent)]" : "border-transparent text-[var(--muted)] hover:text-[var(--ink)]"}`}>{item.label}</button>)}</nav>}
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
-        {isLevel && <>
-          <section hidden={view !== "calibration"} aria-label="Kalibrasi pelampung" className="space-y-3">
-            {calibrationIssue && <p role="status" className="rounded-md bg-[var(--warning-bg)] px-3 py-2 text-[11px] text-[var(--warning-ink)]">{calibrationIssue}</p>}
-            <div className="flex items-center justify-between border-y border-[var(--line)] py-3"><div><p className="text-[10px] text-[var(--muted)]">Pembacaan GPIO27</p><strong className="mt-1 block text-base">{deviceState?.floatRaw === 0 ? "LOW" : deviceState?.floatRaw === 1 ? "HIGH" : "—"}</strong></div><span className="text-[11px] font-medium text-[var(--accent)]">{deviceState?.waterLevel ?? "Belum dikalibrasi"}</span></div>
-            <p className="text-[11px] leading-relaxed text-[var(--muted)]">Simpan dua posisi pelampung supaya ESP32 tahu kapan tandon penuh dan kapan air rendah.</p>
-            {active && <div className="grid grid-cols-2 gap-2"><button type="button" disabled={busy || !captureReady || floatRaw < 0 || floatRaw === lowRaw} onClick={() => run("cal-level-full")} className="min-h-10 rounded-md border border-[var(--line)] px-2 text-[11px] font-medium disabled:opacity-45">Simpan posisi penuh</button><button type="button" disabled={busy || !captureReady || floatRaw < 0 || floatRaw === fullRaw} onClick={() => run("cal-level-low")} className="min-h-10 rounded-md border border-[var(--line)] px-2 text-[11px] font-medium disabled:opacity-45">Simpan posisi rendah</button></div>}
-            {active && <div className="flex justify-end text-[10px]">{levelResetConfirm ? <><button type="button" disabled={busy} onClick={() => setLevelResetConfirm(false)} className="min-h-8 px-2">Batal</button><button type="button" disabled={busy} onClick={() => { run("cal-level-reset"); setLevelResetConfirm(false); }} className="min-h-8 px-2 font-medium text-[var(--warning-ink)]">Hapus titik</button></> : <button type="button" disabled={busy} onClick={() => setLevelResetConfirm(true)} className="min-h-8 px-2 text-[var(--muted)]">Ulang kalibrasi</button>}</div>}
-            {requested && <p role="status" className="text-[11px] leading-relaxed text-[var(--muted)]">{controlMessage || "Menunggu konfirmasi ESP32…"}</p>}
-          </section>
-          <section hidden={view !== "saved"} aria-label="Status kalibrasi pelampung"><h3 className="text-xs font-semibold">Status posisi</h3><dl className="mt-2 divide-y divide-[var(--line)] text-xs"><div className="flex justify-between py-3"><dt>Posisi penuh</dt><dd className="tabular-nums text-[var(--muted)]">{deviceState?.levelFullRaw === 0 ? "LOW" : deviceState?.levelFullRaw === 1 ? "HIGH" : "Belum disimpan"}</dd></div><div className="flex justify-between py-3"><dt>Posisi rendah</dt><dd className="tabular-nums text-[var(--muted)]">{deviceState?.levelLowRaw === 0 ? "LOW" : deviceState?.levelLowRaw === 1 ? "HIGH" : "Belum disimpan"}</dd></div><div className="flex justify-between py-3"><dt>Kalibrasi</dt><dd className="font-medium text-[var(--accent)]">{deviceState?.levelCalibrated ? "Siap" : "Belum lengkap"}</dd></div></dl></section>
-        </>}
         {(isPh || device.key === "tds") && <>
           <section hidden={view !== "calibration"} aria-label={`Kalibrasi ${device.name}`} className="space-y-3">
             {onePointUnsupported && !calibrationIssue && <p role="status" className="text-[11px] text-[var(--muted)]">Perbarui program ESP32 untuk memakai kalibrasi 1 titik dari web.</p>}
@@ -132,7 +115,7 @@ export function DeviceDetails({ device, reading, connected, deviceState, pending
       </div>
       {calibratable && view === "calibration" && !(device.key === "tds" && tdsMode === "one") && <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-[var(--line)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         {active && <button type="button" disabled={unavailable} onClick={() => run("cal-end")} className="min-h-9 text-[11px] font-medium text-[var(--accent)] disabled:opacity-40">Selesai kalibrasi</button>}
-        {(!isLevel || !active) && <button type="button" disabled={unavailable || (!isLevel && (onePointUnsupported || signalInvalid || (active && (!captureReady || !confirmed || referenceInvalid))))} onClick={() => run(isLevel || !active ? "cal-start" : isPh ? commands[selected] : tdsMode === "one" ? "cal-tds-one" : selected === 2 ? "cal-tdsref" : commands[selected])} className="ml-auto flex min-h-9 w-fit items-center justify-center gap-1.5 rounded-md bg-[var(--action-bg)] px-3 text-[11px] font-semibold text-[var(--on-action)] disabled:bg-[var(--surface-soft)] disabled:text-[var(--muted)]">{busy && pendingOutput?.startsWith("cal-") && <LoaderCircle aria-hidden="true" className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />}{isLevel ? "Mulai kalibrasi" : active ? !isPh && tdsMode === "one" ? "Simpan 1 titik air keran" : !isPh && selected === 2 ? `Simpan titik air keran ${Number(referencePpm).toLocaleString("id-ID")} ppm` : `Simpan titik ${points[selected]}${isPh ? "" : " ppm"}` : "Mulai kalibrasi"}</button>}
+        <button type="button" disabled={unavailable || ((onePointUnsupported || signalInvalid || (active && (!captureReady || !confirmed || referenceInvalid))))} onClick={() => run(!active ? "cal-start" : isPh ? commands[selected] : tdsMode === "one" ? "cal-tds-one" : selected === 2 ? "cal-tdsref" : commands[selected])} className="ml-auto flex min-h-9 w-fit items-center justify-center gap-1.5 rounded-md bg-[var(--action-bg)] px-3 text-[11px] font-semibold text-[var(--on-action)] disabled:bg-[var(--surface-soft)] disabled:text-[var(--muted)]">{busy && pendingOutput?.startsWith("cal-") && <LoaderCircle aria-hidden="true" className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />}{active ? !isPh && tdsMode === "one" ? "Simpan 1 titik air keran" : !isPh && selected === 2 ? `Simpan titik air keran ${Number(referencePpm).toLocaleString("id-ID")} ppm` : `Simpan titik ${points[selected]}${isPh ? "" : " ppm"}` : "Mulai kalibrasi"}</button>
       </footer>}
     </div>
   </dialog>;

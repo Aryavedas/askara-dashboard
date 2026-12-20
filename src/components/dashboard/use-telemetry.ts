@@ -112,7 +112,12 @@ export function useTelemetry() {
                 setPendingOutput(null);
                 setControlFailed(data.status === "rejected");
                 setControlMessage(data.status === "completed" ? (typeof data.reason === "string" && data.reason ? data.reason : "Selesai · dikonfirmasi ESP32.") : `Ditolak ESP32: ${typeof data.reason === "string" ? data.reason : "periksa perangkat"}`);
-              } else if (data.status === "running") setControlMessage(pendingOutputRef.current === "wifi-config" ? (typeof data.reason === "string" && data.reason ? data.reason : "Mencoba jaringan Wi-Fi baru…") : pendingOutputRef.current?.startsWith("cal-") ? "Memeriksa pembacaan di ESP32…" : "Relay aktif · dikonfirmasi ESP32.");
+              } else if (data.status === "running") {
+                setControlMessage(pendingOutputRef.current === "wifi-config" ? (typeof data.reason === "string" && data.reason ? data.reason : "Mencoba jaringan Wi-Fi baru…") : pendingOutputRef.current?.startsWith("cal-") ? "Memeriksa pembacaan di ESP32…" : "Relay aktif · dikonfirmasi ESP32.");
+                if (pendingOutputRef.current && ["a", "b", "ab", "up", "down", "valve-out"].includes(pendingOutputRef.current)) {
+                  pending.current = null; sending.current = false; setPendingOutput(null);
+                }
+              }
             }
             updateConnection();
           } catch { /* Abaikan paket yang tidak sesuai protokol. */ }

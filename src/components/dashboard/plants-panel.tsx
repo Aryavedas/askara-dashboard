@@ -31,7 +31,7 @@ export function PlantsPanel(props: Props) {
         return <article key={profile.id} className={`min-w-0 overflow-hidden rounded-md border bg-[var(--surface)] ${isActive ? "border-[var(--accent)]" : "border-[var(--line)]"}`}>
           <button type="button" aria-label={`Edit ${profile.name}`} aria-haspopup="dialog" onClick={() => setSelected({ profile, selectOnly: false })} className="group block w-full text-left focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
             <div className="flex items-center gap-2.5 p-3 pb-2"><div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-md bg-[var(--positive-bg)]"><PlantVisual profile={profile} /></div><h2 className="min-w-0 flex-1 break-words text-xs font-semibold leading-snug text-[var(--ink)]">{profile.name}</h2><Pencil aria-hidden="true" className="h-3 w-3 shrink-0 text-[var(--muted)]" /></div>
-            <dl className="space-y-1 px-3 pb-3 text-[10px]"><div className="flex justify-between gap-2"><dt className="text-[var(--muted)]">pH</dt><dd className="font-medium tabular-nums text-[var(--ink)]">{profile.phMin}–{profile.phMax}</dd></div><div className="flex flex-wrap justify-between gap-x-2"><dt className="text-[var(--muted)]">TDS</dt><dd className="font-medium tabular-nums text-[var(--ink)]">{profile.tdsMin.toLocaleString("id-ID")}–{profile.tdsMax.toLocaleString("id-ID")} <span className="text-[9px] font-normal text-[var(--muted)]">ppm</span></dd></div></dl>
+            <dl className="space-y-1 px-3 pb-3 text-[10px]"><div className="flex justify-between gap-2"><dt className="text-[var(--muted)]">pH</dt><dd className="font-medium tabular-nums text-[var(--ink)]">{profile.phMin}–{profile.phMax}</dd></div><div className="flex flex-wrap justify-between gap-x-2"><dt className="text-[var(--muted)]">TDS</dt><dd className="font-medium tabular-nums text-[var(--ink)]">{profile.tdsMin.toLocaleString("id-ID")}–{profile.tdsMax.toLocaleString("id-ID")} <span className="text-[9px] font-normal text-[var(--muted)]">ppm</span></dd></div><div className="flex justify-between gap-2"><dt className="text-[var(--muted)]">Suhu</dt><dd className="font-medium tabular-nums text-[var(--ink)]">{profile.tempMin.toLocaleString("id-ID")}–{profile.tempMax.toLocaleString("id-ID")} °C</dd></div></dl>
           </button>
           <div className="flex justify-end border-t border-[var(--line)] px-2 py-1"><button type="button" aria-label={isActive ? `${profile.name} ${props.controlsConnected ? "sedang digunakan" : "terakhir digunakan"}` : `Gunakan ${profile.name}`} aria-haspopup={isActive ? undefined : "dialog"} disabled={isActive || Boolean(props.pendingOutput)} onClick={() => setSelected({ profile, selectOnly: true })} className={`inline-flex min-h-8 items-center justify-center gap-1.5 rounded-md px-2 text-[10px] font-medium disabled:cursor-default ${isActive ? "text-[var(--accent)]" : "text-[var(--accent)] hover:bg-[var(--surface-soft)] disabled:opacity-40"}`}>{isActive && <Check aria-hidden="true" className="h-3.5 w-3.5" />}{isActive ? props.controlsConnected ? "Sedang digunakan" : "Terakhir digunakan" : "Gunakan →"}</button></div>
         </article>;
@@ -68,7 +68,7 @@ function PlantSettingsDialog({ deviceState, controlsConnected, pendingOutput, co
     setError(""); setRequested(false);
     setEditing({ profile: { ...draft, ...patch }, revision: same ? state?.revision ?? 1 : editing?.revision ?? state?.revision ?? 1 });
   }
-  const effectiveDraft = { ...draft, mode: current?.mode ?? "manual", autoFill: current?.autoFill ?? false, autoPh: current?.autoPh ?? false, autoTds: current?.autoTds ?? false };
+  const effectiveDraft = { ...draft, mode: current?.mode ?? "manual", autoPh: current?.autoPh ?? false, autoTds: current?.autoTds ?? false };
   const alreadyActive = selectionOnly && state?.activeId === draft.id;
   const blocked = alreadyActive || uploading || !controlsConnected || !state || Boolean(pendingOutput) || conflict || deviceState?.calibrationActive;
 
@@ -114,10 +114,23 @@ function PlantSettingsDialog({ deviceState, controlsConnected, pendingOutput, co
           <label className="block min-w-0"><span className="sr-only">Nama tanaman</span><input required value={draft.name} maxLength={48} placeholder="Nama tanaman" onChange={event => update({ name: event.target.value })} className="block h-9 w-full min-w-0 rounded-md border border-[var(--line)] bg-[var(--surface)] px-2.5 text-sm text-[var(--ink)] placeholder:text-xs" /></label></div>
         </div>
       </div>
-      <details open className="group border-t border-[var(--line)] px-4"><summary className="flex min-h-12 list-none items-center justify-between gap-3 text-xs font-medium text-[var(--accent)]"><span>Target pH & TDS</span><ChevronDown aria-hidden="true" className="h-4 w-4 text-[var(--accent)] transition-transform group-open:rotate-180" /></summary><div className="grid grid-cols-2 items-end gap-3 pb-4">
+      <details open className="group border-t border-[var(--line)] px-4"><summary className="flex min-h-12 list-none items-center justify-between gap-3 text-xs font-medium text-[var(--accent)]"><span>Target pH, TDS & suhu</span><ChevronDown aria-hidden="true" className="h-4 w-4 text-[var(--accent)] transition-transform group-open:rotate-180" /></summary><div className="grid grid-cols-2 items-end gap-3 pb-4">
         <NumberField label="pH minimum" value={draft.phMin} min={3} max={9} onChange={v => update({ phMin: v })} /><NumberField label="pH maksimum" value={draft.phMax} min={3} max={9} onChange={v => update({ phMax: v })} />
         <NumberField label="TDS minimum (ppm)" value={draft.tdsMin} min={100} max={5000} onChange={v => update({ tdsMin: v })} /><NumberField label="TDS maksimum (ppm)" value={draft.tdsMax} min={100} max={5000} onChange={v => update({ tdsMax: v })} />
+        <NumberField label="Suhu minimum (°C)" value={draft.tempMin} min={5} max={40} onChange={v => update({ tempMin: v })} /><NumberField label="Suhu maksimum (°C)" value={draft.tempMax} min={5} max={40} onChange={v => update({ tempMax: v })} />
+        <p className="col-span-2 text-[11px] text-[var(--muted)]">Rentang suhu digunakan sebagai acuan status suhu air.</p>
       </div></details>
+      <details open className="group border-t border-[var(--line)] px-4">
+        <summary className="flex min-h-12 list-none items-center justify-between gap-3 text-xs font-medium text-[var(--accent)]">
+          Batas pompa harian <ChevronDown aria-hidden="true" className="h-4 w-4 transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="grid grid-cols-2 gap-3 pb-3">
+          <NumberField label="AB Mix (menit)" value={draft.limitAbMinutes} min={0} max={1440} step={1} onChange={v => update({ limitAbMinutes: v })} />
+          <NumberField label="pH Up (menit)" value={draft.limitUpMinutes} min={0} max={1440} step={1} onChange={v => update({ limitUpMinutes: v })} />
+          <NumberField label="pH Down (menit)" value={draft.limitDownMinutes} min={0} max={1440} step={1} onChange={v => update({ limitDownMinutes: v })} />
+        </div>
+        <p className="pb-4 text-[11px] text-[var(--muted)]">Total pemakaian manual dan otomatis. Reset pukul 02.00 WIB. Angka 0 menonaktifkan pompa terkait.</p>
+      </details>
       </div>}
       <div className="shrink-0 space-y-2 border-t border-[var(--line)] bg-[var(--surface)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         {conflict && <p role="alert" className="text-xs text-[var(--warning-ink)]">Profil berubah di perangkat lain. <button type="button" onClick={() => { setEditing({ profile: state?.profiles.find(profile => profile.id === draft.id) ?? draft, revision: state?.revision ?? 1 }); setError(""); }} className="underline">Muat pengaturan terbaru</button> sebelum menyimpan rancangan ini.</p>}

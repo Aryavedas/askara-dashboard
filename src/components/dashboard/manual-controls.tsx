@@ -1,6 +1,6 @@
 import type { Output } from "@/lib/mqtt-protocol";
 import { activePlant, type PlantState, type ProfileUpdate } from "@/lib/plant-settings";
-import { LockKeyhole, Minus, Plus, Power, SlidersHorizontal } from "lucide-react";
+import { LockKeyhole, Minus, Power, SlidersHorizontal } from "lucide-react";
 import { dosingOutputs } from "./data";
 
 type ManualControlsProps = {
@@ -18,7 +18,6 @@ type ManualControlsProps = {
 };
 
 const mainValves = [
-  { id: "valve-in", label: "Isi Air", pin: "IN1", icon: Plus },
   { id: "valve-out", label: "Kurangi Air", pin: "IN2", icon: Minus },
 ];
 
@@ -29,8 +28,9 @@ export function ManualControls({ activeOutput, activeOutputs, pendingOutput, con
   const activeSet = new Set(activeOutputs ?? (activeOutput === "ab" ? ["a", "b"] : activeOutput ? [activeOutput] : []));
   const abPartial = activeSet.has("a") !== activeSet.has("b");
   const pumpActive = ["a", "b", "ab", "up", "down"].some(output => activeSet.has(output)) || ["a", "b", "ab", "up", "down"].includes(activeOutput ?? "");
-  const valveActive = ["valve-in", "valve-out"].includes(activeOutput ?? "");
+  const valveActive = activeOutput === "valve-out";
   const manualBusy = isBusy || profile?.mode !== "manual";
+  const budget = plants?.budget;
   const automationArmed = profile?.mode === "automatic" && plants?.armed === true;
 
   return (
@@ -57,6 +57,10 @@ export function ManualControls({ activeOutput, activeOutputs, pendingOutput, con
           {dosingOutputs.map(({ id, label, pin, icon: OutputIcon }) => {
             const active = id === "ab" ? activeOutput === "ab" || activeSet.has("a") || activeSet.has("b") : activeSet.has(id) || activeOutput === id;
 
+            const limit = id === "ab" ? profile?.limitAbMinutes : id === "up" ? profile?.limitUpMinutes : profile?.limitDownMinutes;
+            const used = id === "ab" ? budget?.abMs : id === "up" ? budget?.upMs : budget?.downMs;
+            const percent = limit && used !== undefined ? Math.min(100, used / (limit * 60000) * 100) : 0;
+            const exhausted = limit !== undefined && (limit === 0 || (used !== undefined && used >= limit * 60000));
             return (
               <button
                 key={id}
@@ -65,7 +69,7 @@ export function ManualControls({ activeOutput, activeOutputs, pendingOutput, con
                 type="button"
                 aria-pressed={active}
                 aria-label={active ? `${label} aktif. Klik lagi untuk berhenti.` : label}
-                disabled={manualBusy || (pumpActive && !active)}
+                disabled={manualBusy || (!active && (exhausted || budget?.clockReady === false)) || (pumpActive && !active)}
                 onClick={() => run(id as Output)}
                 className={`group relative flex min-h-12 w-full items-center gap-3 px-1 py-2 text-left transition-colors ${
                   active
@@ -73,6 +77,7 @@ export function ManualControls({ activeOutput, activeOutputs, pendingOutput, con
                     : "text-[var(--ink)] enabled:hover:bg-[var(--control-dose-hover)] disabled:cursor-not-allowed disabled:opacity-45"
                 }`}
               >
+                {budget?.clockReady && limit !== undefined && <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 bg-[var(--accent)]/15 transition-[width] duration-700" style={{ width: `${percent}%` }} />}
                 {/* Baris Atas: Ikon & Badge ON/OFF */}
                 <div className="contents">
                   <span
@@ -87,7 +92,7 @@ export function ManualControls({ activeOutput, activeOutputs, pendingOutput, con
 
                   {/* Indikator Sakelar ON / OFF */}
                   <span
-                    className={`order-3 ml-auto inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-medium transition-colors ${
+                    className={`relative order-3 ml-auto inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-medium transition-colors ${
                       active
                         ? "text-[var(--on-action)]"
                         : "text-[var(--muted)]"
@@ -103,7 +108,7 @@ export function ManualControls({ activeOutput, activeOutputs, pendingOutput, con
                 </div>
 
                 {/* Baris Bawah: Nama Output & Pin Relay */}
-                <div className="order-2 flex flex-1 items-center justify-between">
+                <div className="relative order-2 flex flex-1 items-center justify-between">
                   <div>
                     <strong
                       className={`block text-xs font-semibold leading-tight ${
@@ -112,6 +117,7 @@ export function ManualControls({ activeOutput, activeOutputs, pendingOutput, con
                     >
                       {label}
                     </strong>
+                    {budget?.clockReady && limit !== undefined && used !== undefined && <small className="mt-0.5 block text-[10px] text-[var(--muted)]">{(used / 60000).toLocaleString("id-ID", { maximumFractionDigits: 1 })} / {limit} menit</small>}
                     <small
                       className={`mt-0.5 hidden text-[10px] font-medium min-[720px]:block ${
                         active ? "text-[var(--on-action)]/75" : "text-[var(--muted)]"
@@ -141,7 +147,7 @@ export function ManualControls({ activeOutput, activeOutputs, pendingOutput, con
           Aliran air
         </span>
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid gap-2">
           {mainValves.map(({ id, label, pin, icon: ValveIcon }) => {
             const active = activeOutput === id;
 
