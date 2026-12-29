@@ -12,6 +12,7 @@ export type PlantProfile = {
 export type PumpUsage = { clockReady: boolean; day: number; abMs: number; upMs: number; downMs: number };
 export type PlantState = { budget?: PumpUsage; revision: number; activeId: string; profiles: PlantProfile[]; armed: boolean; reason: string };
 export type ProfileUpdate = { revision: number; profile: PlantProfile };
+export type ProfileDelete = { revision: number; ids: string[] };
 export const MAX_PROFILES = 8;
 export const DEFAULT_PROFILE: PlantProfile = {
   id: "kangkung", name: "Kangkung", imageUrl: "", mode: "manual",
@@ -50,9 +51,9 @@ export function parsePlantState(value: unknown, previous?: PlantState): PlantSta
   if (!value || typeof value !== "object") return;
   const s = value as Record<string, unknown>;
   const list = s.profiles === undefined ? (previous?.revision === s.revision && previous?.activeId === s.activeId ? previous?.profiles : undefined) : s.profiles;
-  if (!Number.isSafeInteger(s.revision) || (s.revision as number) < 1 || (s.revision as number) > 2147483646 || typeof s.activeId !== "string" || typeof s.armed !== "boolean" || typeof s.reason !== "string" || s.reason.length > 180 || !Array.isArray(list) || !list.length || list.length > MAX_PROFILES) return;
+  if (!Number.isSafeInteger(s.revision) || (s.revision as number) < 1 || (s.revision as number) > 2147483646 || typeof s.activeId !== "string" || typeof s.armed !== "boolean" || typeof s.reason !== "string" || s.reason.length > 180 || !Array.isArray(list) || list.length > MAX_PROFILES) return;
   const profiles = list.map(parsePlantProfile);
-  if (profiles.some(p => !p) || new Set(profiles.map(p => p!.id)).size !== profiles.length || !profiles.some(p => p!.id === s.activeId)) return;
+  if (profiles.some(p => !p) || new Set(profiles.map(p => p!.id)).size !== profiles.length || (s.activeId === "" ? s.armed : !profiles.some(p => p!.id === s.activeId))) return;
   const b = s.budget as Record<string, unknown> | undefined;
   let budget: PumpUsage | undefined;
   if (b && typeof b.clockReady === "boolean" && ["day", "abMs", "upMs", "downMs"].every(k => Number.isSafeInteger(b[k]) && (b[k] as number) >= 0))
@@ -68,6 +69,12 @@ export function parseProfileUpdate(value: unknown): ProfileUpdate | null {
 }
 
 export function activePlant(state?: PlantState): PlantProfile | undefined { return state?.profiles.find(p => p.id === state.activeId); }
+export function parseProfileDelete(value: unknown): ProfileDelete | null {
+  if (!value || typeof value !== "object") return null;
+  const s = value as Record<string, unknown>;
+  if (!Number.isSafeInteger(s.revision) || (s.revision as number) < 1 || (s.revision as number) > 2147483646 || !Array.isArray(s.ids) || !s.ids.length || s.ids.length > MAX_PROFILES || s.ids.some(id => typeof id !== "string" || !/^[a-z0-9-]{1,16}$/.test(id)) || new Set(s.ids).size !== s.ids.length) return null;
+  return { revision: s.revision as number, ids: s.ids as string[] };
+}
 export function sensorBounds(p: PlantProfile, key: "ph" | "tds" | "temperature") {
   return key === "ph" ? { min: p.phMin, max: p.phMax } : key === "tds" ? { min: p.tdsMin, max: p.tdsMax } : { min: p.tempMin, max: p.tempMax };
 }

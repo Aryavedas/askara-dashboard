@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { Check, ChevronDown, ImagePlus, LoaderCircle, Pencil, Plus, X } from "lucide-react";
-import { activePlant, DEFAULT_PROFILE, MAX_PROFILES, parsePlantProfile, type PlantProfile, type ProfileUpdate } from "@/lib/plant-settings";
-import type { DeviceState, Output } from "@/lib/mqtt-protocol";
+import { Check, ChevronDown, ImagePlus, LoaderCircle, MoreVertical, Pencil, Plus, Trash2, X } from "lucide-react";
+import { activePlant, DEFAULT_PROFILE, MAX_PROFILES, parsePlantProfile, type PlantProfile } from "@/lib/plant-settings";
+import type { CommandSettings, DeviceState, Output } from "@/lib/mqtt-protocol";
 
 const inputClass = "mt-1.5 block min-h-11 w-full rounded-md border border-[var(--line)] bg-[var(--surface)] px-3 text-base text-[var(--ink)] placeholder:text-xs sm:text-sm";
 
@@ -12,7 +12,7 @@ function NumberField({ label, value, onChange, min, max, step = "any" }: { label
   return <label className="block min-w-0 text-[11px] font-medium text-[var(--muted)] sm:text-xs">{label}<input required type="number" inputMode="decimal" min={min} max={max} step={step} value={Number.isFinite(value) ? value : ""} onChange={event => onChange(event.target.value === "" ? NaN : Number(event.target.value))} className={inputClass} /></label>;
 }
 
-type Props = { operatorCode: string; onRequestAccess: () => void; deviceState: DeviceState | null; controlsConnected: boolean; pendingOutput: string | null; controlMessage: string; sendCommand: (output: Output, code: string, settings?: ProfileUpdate) => void };
+type Props = { operatorCode: string; onRequestAccess: () => void; deviceState: DeviceState | null; controlsConnected: boolean; pendingOutput: string | null; controlMessage: string; sendCommand: (output: Output, code: string, settings?: CommandSettings) => void };
 
 function PlantVisual({ profile }: { profile: PlantProfile }) {
   return <><svg aria-hidden="true" viewBox="0 0 240 180" preserveAspectRatio="xMidYMid slice" className="h-full w-full"><path fill="#E8F1E5" d="M0 0h240v180H0z" /><ellipse cx="120" cy="151" rx="69" ry="8" fill="#C5DABD" /><path d="M76 124h88l-9 30H85z" fill="#628B66" /><path d="M120 128V55m0 50L86 78m34 12 35-36" fill="none" stroke="#437447" strokeWidth="6" strokeLinecap="round" /><path d="M119 88C93 82 75 61 84 45c28 2 40 22 35 43" fill="#8CBA62" /><path d="M121 104c31 0 57-20 54-45-27 1-53 20-54 45" fill="#6A9E50" /><path d="M119 66c-16-15-15-38 1-50 19 16 18 35-1 50" fill="#A1C66E" /></svg>{profile.imageUrl && <Image fill unoptimized sizes="(max-width: 640px) 45vw, 320px" src={profile.imageUrl} alt={profile.name || "Gambar tanaman"} className="absolute inset-0 h-full w-full object-cover" loading="lazy" onError={event => { event.currentTarget.style.display = "none"; }} />}</>;
@@ -23,20 +23,49 @@ export function PlantsPanel(props: Props) {
   const current = activePlant(state);
   const profiles = state?.profiles ?? [DEFAULT_PROFILE, { ...DEFAULT_PROFILE, id: "selada", name: "Selada", phMin: 6, phMax: 7, tdsMin: 600, tdsMax: 900 }];
   const [selected, setSelected] = useState<{ profile: PlantProfile; selectOnly: boolean } | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [checked, setChecked] = useState<string[]>([]);
+  const [requestedIds, setRequestedIds] = useState<string[]>([]);
+  const menuRef = useRef<HTMLDetailsElement>(null);
+  const confirmed = requestedIds.length > 0 && Boolean(state) && requestedIds.every(id => !profiles.some(p => p.id === id));
+  const deleteMode = deleting && !confirmed;
+  const selectedIds = checked.filter(id => profiles.some(p => p.id === id));
+  const busy = Boolean(props.pendingOutput);
+  function toggle(id: string) { setChecked(previous => previous.includes(id) ? previous.filter(value => value !== id) : [...previous, id]); }
+  function deleteAction() {
+    if (menuRef.current) menuRef.current.open = false;
+    if (!deleteMode) { setDeleting(true); setChecked([]); setRequestedIds([]); return; }
+    if (!selectedIds.length || busy || !state || !props.controlsConnected || props.deviceState?.calibrationActive) return;
+    if (!props.operatorCode) { props.onRequestAccess(); return; }
+    setRequestedIds(selectedIds);
+    props.sendCommand("profiles-delete", props.operatorCode, { revision: state.revision, ids: selectedIds });
+  }
   return <>
-    <dl className="mb-3 flex min-h-11 items-center justify-between gap-3 rounded-md border border-[var(--line)] bg-[var(--surface)] px-3 text-xs"><dt className="text-[var(--muted)]">{current && !props.controlsConnected ? "Terakhir digunakan" : "Tanaman aktif"}</dt><dd className="flex min-w-0 items-center gap-1.5 font-medium text-[var(--accent)]">{current && <Check aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />}<span className="truncate">{current?.name ?? "Perbarui ESP32"}</span></dd></dl>
+    <div className="mb-2 flex min-h-11 items-center justify-between gap-2">
+      {deleteMode ? <label className="flex min-h-11 items-center gap-2 text-xs text-[var(--ink)]"><input type="checkbox" aria-label="Pilih semua tanaman" disabled={busy || !state} checked={profiles.length > 0 && selectedIds.length === profiles.length} onChange={event => setChecked(event.target.checked ? profiles.map(p => p.id) : [])} className="h-5 w-5 accent-[var(--accent)]" />Pilih semua <span className="text-[var(--muted)]">({selectedIds.length})</span></label> : <span className="text-xs text-[var(--muted)]">{state ? `${profiles.length} tanaman` : "Menunggu data tanaman"}</span>}
+      <div className="flex items-center gap-1">
+        {deleteMode && <button type="button" disabled={busy} onClick={() => { setDeleting(false); setChecked([]); setRequestedIds([]); }} className="min-h-11 rounded-md px-3 text-xs text-[var(--muted)]">Batal</button>}
+        <details ref={menuRef} className="relative"><summary aria-label="Menu tanaman" className="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-md text-[var(--accent)] hover:bg-[var(--surface-soft)] [&::-webkit-details-marker]:hidden"><MoreVertical aria-hidden="true" className="h-5 w-5" /></summary>
+          <div className="absolute right-0 z-30 min-w-44 rounded-md border border-[var(--line)] bg-[var(--surface)] p-1 shadow-lg"><button type="button" disabled={!state || busy || (deleteMode && (!selectedIds.length || !props.controlsConnected || props.deviceState?.calibrationActive))} onClick={deleteAction} className="flex min-h-11 w-full items-center gap-2 rounded-md px-3 text-left text-xs text-[var(--ink)] hover:bg-[var(--surface-soft)] disabled:opacity-40"><Trash2 aria-hidden="true" className="h-4 w-4" />{deleteMode ? `Hapus ${selectedIds.length} tanaman` : "Hapus tanaman"}</button></div>
+        </details>
+      </div>
+    </div>
+    {deleteMode && <p role="status" className="mb-3 text-xs text-[var(--muted)]">Pilih kartu, lalu buka menu dan tekan Hapus. Jika tanaman aktif dihapus, koreksi otomatisnya berhenti.</p>}
+    {requestedIds.length > 0 && <p role="status" className="mb-3 text-xs text-[var(--muted)]">{confirmed ? "Tanaman berhasil dihapus dari ESP32." : props.controlMessage || "Menunggu konfirmasi ESP32…"}</p>}
+    <dl className="mb-3 flex min-h-11 items-center justify-between gap-3 rounded-md border border-[var(--line)] bg-[var(--surface)] px-3 text-xs"><dt className="text-[var(--muted)]">{current && !props.controlsConnected ? "Terakhir digunakan" : "Tanaman aktif"}</dt><dd className="flex min-w-0 items-center gap-1.5 font-medium text-[var(--accent)]">{current && <Check aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />}<span className="truncate">{current?.name ?? (state ? "Belum dipilih" : "Perbarui ESP32")}</span></dd></dl>
     <section aria-label="Daftar tanaman" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
       {profiles.map(profile => {
         const isActive = state?.activeId === profile.id;
-        return <article key={profile.id} className={`min-w-0 overflow-hidden rounded-md border bg-[var(--surface)] ${isActive ? "border-[var(--accent)]" : "border-[var(--line)]"}`}>
-          <button type="button" aria-label={`Edit ${profile.name}`} aria-haspopup="dialog" onClick={() => setSelected({ profile, selectOnly: false })} className="group block w-full text-left focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
+        return <article key={profile.id} className={`relative min-w-0 overflow-hidden rounded-md border bg-[var(--surface)] ${deleteMode && selectedIds.includes(profile.id) ? "ring-2 ring-[var(--accent)]" : ""} ${isActive ? "border-[var(--accent)]" : "border-[var(--line)]"}`}>
+          {deleteMode && <label className={`absolute inset-0 z-10 cursor-pointer rounded-md ${selectedIds.includes(profile.id) ? "bg-[var(--accent)]/10" : ""}`}><span className="sr-only">Pilih {profile.name}</span><input type="checkbox" checked={selectedIds.includes(profile.id)} disabled={busy} onChange={() => toggle(profile.id)} className="absolute right-2 top-2 h-5 w-5 accent-[var(--accent)]" /></label>}
+          <button disabled={deleteMode} type="button" aria-label={`Edit ${profile.name}`} aria-haspopup="dialog" onClick={() => setSelected({ profile, selectOnly: false })} className="group block w-full text-left focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
             <div className="flex items-center gap-2.5 p-3 pb-2"><div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-md bg-[var(--positive-bg)]"><PlantVisual profile={profile} /></div><h2 className="min-w-0 flex-1 break-words text-xs font-semibold leading-snug text-[var(--ink)]">{profile.name}</h2><Pencil aria-hidden="true" className="h-3 w-3 shrink-0 text-[var(--muted)]" /></div>
             <dl className="space-y-1 px-3 pb-3 text-[10px]"><div className="flex justify-between gap-2"><dt className="text-[var(--muted)]">pH</dt><dd className="font-medium tabular-nums text-[var(--ink)]">{profile.phMin}–{profile.phMax}</dd></div><div className="flex flex-wrap justify-between gap-x-2"><dt className="text-[var(--muted)]">TDS</dt><dd className="font-medium tabular-nums text-[var(--ink)]">{profile.tdsMin.toLocaleString("id-ID")}–{profile.tdsMax.toLocaleString("id-ID")} <span className="text-[9px] font-normal text-[var(--muted)]">ppm</span></dd></div><div className="flex justify-between gap-2"><dt className="text-[var(--muted)]">Suhu</dt><dd className="font-medium tabular-nums text-[var(--ink)]">{profile.tempMin.toLocaleString("id-ID")}–{profile.tempMax.toLocaleString("id-ID")} °C</dd></div></dl>
           </button>
-          <div className="flex justify-end border-t border-[var(--line)] px-2 py-1"><button type="button" aria-label={isActive ? `${profile.name} ${props.controlsConnected ? "sedang digunakan" : "terakhir digunakan"}` : `Gunakan ${profile.name}`} aria-haspopup={isActive ? undefined : "dialog"} disabled={isActive || Boolean(props.pendingOutput)} onClick={() => setSelected({ profile, selectOnly: true })} className={`inline-flex min-h-8 items-center justify-center gap-1.5 rounded-md px-2 text-[10px] font-medium disabled:cursor-default ${isActive ? "text-[var(--accent)]" : "text-[var(--accent)] hover:bg-[var(--surface-soft)] disabled:opacity-40"}`}>{isActive && <Check aria-hidden="true" className="h-3.5 w-3.5" />}{isActive ? props.controlsConnected ? "Sedang digunakan" : "Terakhir digunakan" : "Gunakan →"}</button></div>
+          <div className="flex justify-end border-t border-[var(--line)] px-2 py-1"><button type="button" aria-label={isActive ? `${profile.name} ${props.controlsConnected ? "sedang digunakan" : "terakhir digunakan"}` : `Gunakan ${profile.name}`} aria-haspopup={isActive ? undefined : "dialog"} disabled={deleteMode || isActive || Boolean(props.pendingOutput)} onClick={() => setSelected({ profile, selectOnly: true })} className={`inline-flex min-h-8 items-center justify-center gap-1.5 rounded-md px-2 text-[10px] font-medium disabled:cursor-default ${isActive ? "text-[var(--accent)]" : "text-[var(--accent)] hover:bg-[var(--surface-soft)] disabled:opacity-40"}`}>{isActive && <Check aria-hidden="true" className="h-3.5 w-3.5" />}{isActive ? props.controlsConnected ? "Sedang digunakan" : "Terakhir digunakan" : "Gunakan →"}</button></div>
         </article>;
       })}
-      <button type="button" aria-haspopup="dialog" disabled={profiles.length >= MAX_PROFILES} onClick={() => setSelected({ profile: { ...DEFAULT_PROFILE, id: crypto.randomUUID().slice(0, 8), name: "" }, selectOnly: false })} className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-md border border-dashed border-[var(--line)] text-xs font-medium text-[var(--accent)] transition-colors hover:border-[var(--accent)] disabled:opacity-40"><Plus aria-hidden="true" className="h-5 w-5" />Tambah tanaman</button>
+      <button type="button" aria-haspopup="dialog" disabled={deleteMode || profiles.length >= MAX_PROFILES} onClick={() => setSelected({ profile: { ...DEFAULT_PROFILE, id: crypto.randomUUID().slice(0, 8), name: "" }, selectOnly: false })} className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-md border border-dashed border-[var(--line)] text-xs font-medium text-[var(--accent)] transition-colors hover:border-[var(--accent)] disabled:opacity-40"><Plus aria-hidden="true" className="h-5 w-5" />Tambah tanaman</button>
     </section>
     {selected && <PlantSettingsDialog key={`${selected.profile.id}-${selected.selectOnly}`} {...props} initialProfile={selected.profile} selectionOnly={selected.selectOnly} onClose={() => setSelected(null)} />}
   </>;

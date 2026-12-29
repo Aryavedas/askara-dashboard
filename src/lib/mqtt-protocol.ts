@@ -1,8 +1,8 @@
 import { parsePlantState, type PlantState } from "./plant-settings.ts";
 
 export const MQTT_ROOT = "aksara/esp32-01";
-export const OUTPUTS = ["a", "b", "up", "down", "valve-out", "ab", "stop", "cal-start", "cal-end", "cal-ph401", "cal-ph686", "cal-ph918", "cal-phreset", "cal-tds500", "cal-tds1000", "cal-tdsref", "cal-tds-one", "tds-mode-one", "tds-mode-three", "profile-set", "mode-auto", "mode-manual", "wifi-config"] as const;
-export type CommandSettings = import("./plant-settings").ProfileUpdate | { referencePpm: number } | { ssid: string; password: string };
+export const OUTPUTS = ["a", "b", "up", "down", "valve-out", "ab", "stop", "cal-start", "cal-end", "cal-ph401", "cal-ph686", "cal-ph918", "cal-phreset", "cal-tds500", "cal-tds1000", "cal-tdsref", "cal-tds-one", "tds-mode-one", "tds-mode-three", "profile-set", "profiles-delete", "mode-auto", "mode-manual", "wifi-config"] as const;
+export type CommandSettings = import("./plant-settings").ProfileUpdate | import("./plant-settings").ProfileDelete | { referencePpm: number } | { ssid: string; password: string };
 export type Output = typeof OUTPUTS[number];
 export type DeviceState = { timestamp: number; activeOutput: string | null; activeOutputs?: string[]; calibrationActive?: boolean; plants?: PlantState };
 

@@ -1,7 +1,8 @@
 "use client";
 import { Bar, BarChart, ResponsiveContainer, ReferenceArea, XAxis, YAxis, Tooltip } from "recharts";
 import { useEffect, useRef, useState } from "react";
-import { sensorDestination, type SmartNavigate } from "./smart-navigation";
+import { SensorDataDialog } from "./sensor-data-dialog";
+import type { SensorKey } from "./sensor-analysis";
 import type { Reading } from "./use-telemetry";
 import { LEGACY_TARGETS, sensorBounds, type PlantProfile } from "@/lib/plant-settings";
 
@@ -33,7 +34,8 @@ const sensors = [
   { key: "temperature", label: "Suhu Air", description: "Temperatur air di dalam tandon", unit: "°C", min: 20, max: 30, digits: 1, domain: [0, 40] },
 ] as const;
 
-export function TelemetryPanel({ reading, history, connected, simulated, onNavigate, profile = LEGACY_TARGETS }: { onNavigate: SmartNavigate; simulated: boolean; reading: Reading | null; history: Reading[]; connected: boolean; profile?: PlantProfile }) {
+export function TelemetryPanel({ reading, history, connected, simulated, archiveHistory, profile = LEGACY_TARGETS }: { archiveHistory: Reading[]; simulated: boolean; reading: Reading | null; history: Reading[]; connected: boolean; profile?: PlantProfile }) {
+  const [detail, setDetail] = useState<SensorKey | null>(null);
   const chart = history.slice(-30).map(point => ({ ...point, time: new Date(point.timestamp).toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", second: "2-digit" }) }));
   return <section className="space-y-2 min-[720px]:space-y-3" aria-label="Telemetri sensor">
 
@@ -50,9 +52,10 @@ export function TelemetryPanel({ reading, history, connected, simulated, onNavig
         <div className={hasSamples ? "mt-3 h-28 min-[720px]:mt-4 min-[720px]:h-32" : "mt-3 py-2"} aria-label={`Riwayat ${sensor.label}`}>
           {hasSamples ? <ResponsiveContainer width="100%" height="100%"><BarChart data={chart} margin={{ left: -28, right: 4 }}><XAxis dataKey="time" minTickGap={55} tick={{ fontSize: 10, fill: "var(--muted)" }} axisLine={false} tickLine={false} /><YAxis domain={[...sensor.domain]} tick={{ fontSize: 10, fill: "var(--muted)" }} axisLine={false} tickLine={false} /><ReferenceArea y1={sensor.min} y2={sensor.max} fill="var(--accent)" fillOpacity={0.07} /><Tooltip formatter={(value) => typeof value === "number" ? value.toLocaleString("id-ID", { minimumFractionDigits: sensor.digits, maximumFractionDigits: sensor.digits }) : "—"} contentStyle={{ borderRadius: 6, border: "1px solid var(--line)", background: "var(--surface)", color: "var(--ink)", fontSize: 12 }} /><Bar name={sensor.label} unit={` ${sensor.unit}`} dataKey={sensor.key} fill="var(--accent)" radius={[6, 6, 0, 0]} maxBarSize={18} animationDuration={500} /></BarChart></ResponsiveContainer> : <p className="text-[11px] text-[var(--muted)]">{uncalibrated ? "Kalibrasi sensor untuk menampilkan pembacaan." : "Riwayat muncul saat data diterima."}</p>}
         </div>
-        <button type="button" onClick={() => onNavigate(uncalibrated ? { tab: "devices", target: `device-${sensor.key}`, message: `Buka ${sensor.label} untuk memulai kalibrasi.` } : sensorDestination(sensor.key, value, profile))} className="mt-2 min-h-11 flex w-full items-center justify-between border-t border-[var(--line)] pt-3 text-left text-[11px] min-[720px]:text-xs font-medium text-[var(--accent)]">{uncalibrated ? "Kalibrasi sensor" : sensor.key === "temperature" ? "Periksa sensor suhu" : "Lihat tindakan terkait"}<span aria-hidden="true">→</span></button>
+        <button type="button" aria-haspopup="dialog" aria-label={`Lihat detail data ${sensor.label}`} onClick={() => setDetail(sensor.key)} className="mt-2 min-h-11 flex w-full items-center justify-between border-t border-[var(--line)] pt-3 text-left text-[11px] min-[720px]:text-xs font-medium text-[var(--accent)]">Lihat detail data<span aria-hidden="true">→</span></button>
       </article>;
     })}</div>
     <p id="telemetry-status" tabIndex={-1} role="status" className="scroll-mt-20 text-xs leading-relaxed text-[var(--muted)] focus:outline-2 focus:outline-[var(--accent)]">{simulated ? "Simulasi · data dummy · pembaruan 2 detik. " : connected ? "ESP32 terhubung. " : "Menunggu koneksi ESP32. "}{reading ? `Data terakhir: ${new Date(reading.timestamp).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })} WIB.` : "Data sensor asli akan tampil setelah sumber ESP32 terhubung."} Rentang acuan perlu disesuaikan dengan tanaman dan kalibrasi.</p>
+    {detail && <SensorDataDialog sensor={detail} history={archiveHistory} reading={reading} profile={profile} connected={connected} simulated={simulated} onClose={() => setDetail(null)} />}
   </section>;
 }
