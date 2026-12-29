@@ -79,7 +79,12 @@ export function useTelemetry() {
       deviceAvailable = true;
       updateConnection();
     };
+    let historyLoading = false;
+    let historyAttemptedAt = 0;
     async function loadHistory() {
+      if (stopped || historyLoading || Date.now() - historyAttemptedAt < 60000) return;
+      historyLoading = true;
+      historyAttemptedAt = Date.now();
       try {
         const start = todayStart();
         const points: Reading[] = [];
@@ -92,6 +97,7 @@ export function useTelemetry() {
         }
         if (!stopped) setHistory(previous => mergeHistory([...points, ...previous], start));
       } catch { if (!stopped) setError("Riwayat belum dapat dimuat; data langsung tetap memakai MQTT."); }
+      finally { historyLoading = false; }
     }
     async function connect() {
       if (stopped || connecting || client || Date.now() < nextAttemptAt) return;
@@ -171,6 +177,8 @@ export function useTelemetry() {
     function resume() {
       if (stopped || document.visibilityState === "hidden") return;
       updateConnection();
+      // Reconcile archive samples missed while this browser was suspended or offline.
+      void loadHistory();
       // A suspended mobile socket can still claim connected. Replace it when
       // broker traffic has stopped, without replaying any control commands.
       if (client && (!client.connected || !isFresh(lastBrokerPacketAt)) && Date.now() >= nextAttemptAt) {
