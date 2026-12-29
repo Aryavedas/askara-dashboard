@@ -1,6 +1,6 @@
-import { connectAsync } from "mqtt";
+import { connectAsync, type MqttClient } from "mqtt";
 import { authorizeControl, signCommand } from "@/lib/mqtt-command";
-import { MQTT_ROOT } from "@/lib/mqtt-protocol";
+import { deliverControl } from "@/lib/control-delivery";
 
 export async function POST(request: Request) {
   const password = process.env.MQTT_CONTROL_PASSWORD;
@@ -8,8 +8,10 @@ export async function POST(request: Request) {
   const url = process.env.MQTT_TLS_URL;
   const username = process.env.MQTT_WRITE_USERNAME;
   const brokerPassword = process.env.MQTT_WRITE_PASSWORD;
+  const readUsername = process.env.MQTT_READ_USERNAME;
+  const readPassword = process.env.MQTT_READ_PASSWORD;
   if (!password) return Response.json({ error: "Kode akses kontrol belum dikonfigurasi." }, { status: 503 });
-  if (!secret || !url?.startsWith("mqtts://") || !username || !brokerPassword) return Response.json({ error: "Kontrol MQTT belum dikonfigurasi." }, { status: 503 });
+  if (!secret || !url?.startsWith("mqtts://") || !username || !brokerPassword || !readUsername || !readPassword) return Response.json({ error: "Kontrol MQTT belum dikonfigurasi." }, { status: 503 });
   if (!authorizeControl(request.headers.get("authorization"), password)) return Response.json({ error: "Kode akses kontrol tidak sesuai." }, { status: 401 });
   if (request.headers.get("origin") !== new URL(request.url).origin) return Response.json({ error: "Origin tidak diizinkan." }, { status: 403 });
   const reader = request.body?.getReader();
@@ -29,14 +31,16 @@ export async function POST(request: Request) {
     const command = signCommand(JSON.parse(body), secret);
     if (!command) return Response.json({ error: "Perintah tidak valid." }, { status: 400 });
     const client = await connectAsync(url, { username, password: brokerPassword, clean: true, reconnectPeriod: 0, connectTimeout: 4000, protocolVersion: 4 });
-    let timeout: ReturnType<typeof setTimeout> | undefined;
+    let ackReader: MqttClient | undefined;
     try {
-      await Promise.race([
-        client.publishAsync(`${MQTT_ROOT}/command`, JSON.stringify(command), { qos: 1, retain: false }),
-        new Promise((_, reject) => { timeout = setTimeout(() => reject(new Error("Timeout")), 4000); }),
-      ]);
-    } finally { clearTimeout(timeout); client.end(true); }
-    return Response.json({ id: command.id, status: "sent" });
+      // Preserve broker ACLs: the writer only publishes, the reader only subscribes.
+      ackReader = await connectAsync(url, { username: readUsername, password: readPassword, clean: true, reconnectPeriod: 0, connectTimeout: 4000, protocolVersion: 4 });
+      // Sign at dispatch time so connection setup does not consume command TTL.
+      const freshCommand = signCommand(JSON.parse(body), secret);
+      if (!freshCommand) return Response.json({ error: "Perintah tidak valid." }, { status: 400 });
+      const ack = await deliverControl(client, freshCommand, 8000, ackReader);
+      return Response.json({ id: command.id, status: "sent", ack });
+    } finally { ackReader?.end(true); client.end(true); }
   } catch (error) {
     return Response.json({ error: error instanceof SyntaxError ? "JSON tidak valid." : "Broker belum menerima perintah; keadaan relay belum dikonfirmasi." }, { status: error instanceof SyntaxError ? 400 : 502 });
   } finally { reader.releaseLock(); }
