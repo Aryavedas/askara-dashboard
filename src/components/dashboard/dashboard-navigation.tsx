@@ -8,9 +8,9 @@ export type DashboardTab = "home" | "devices" | "data" | "plants";
 type NavigationProps = { activeTab: DashboardTab; onNavigate: (tab: DashboardTab) => void };
 const items = [
   { id: "home", label: "Beranda", icon: Home },
-  { id: "devices", label: "Perangkat", icon: Cpu },
   { id: "data", label: "Data", icon: BarChart3 },
   { id: "plants", label: "Tanaman", icon: Sprout },
+  { id: "devices", label: "Perangkat", icon: Cpu },
 ] as const;
 
 const tabIndex = (tab: DashboardTab) => items.findIndex(item => item.id === tab);
