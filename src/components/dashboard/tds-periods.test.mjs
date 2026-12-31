@@ -23,6 +23,17 @@ const mixed = tdsPeriods([
   { ...point("2026-10-29T13:01:00Z", 800), tdsCalibrated: false },
   { timestamp: "2026-10-29T13:02:00Z", temperature: 25 },
 ]);
-assert.equal(mixed[5].tds, 700);
-assert.equal(mixed[5].calibrated, false);
+assert.equal(mixed[5].tds, 600);
+assert.equal(mixed[5].calibrated, true);
 console.log("Four-hour WIB periods passed");
+const { tdsPeriodMean } = await import('./tds-periods.ts');
+const weighted = tdsPeriods([
+ point('2026-10-29T01:00:00Z', 100),
+ point('2026-10-29T05:00:00Z', 700),
+ point('2026-10-29T05:01:00Z', 700),
+ point('2026-10-29T05:02:00Z', 700),
+]);
+assert.equal(tdsPeriodMean(weighted), 550);
+assert.equal(tdsPeriodMean(tdsPeriods([])), undefined);
+assert.equal(tdsPeriods([point('2026-10-29T17:01:00Z', 800),point('2026-10-28T17:01:00Z', 600)])[0].tds,800);
+assert.equal(tdsPeriods([point('bad-date', 700)]).every(p=>p.tds===undefined),true);

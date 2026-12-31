@@ -10,3 +10,5 @@ for (const patch of [{ ph: 20 }, { tds: "821" }, { temperature: NaN }, { timesta
 assert.equal(validateTelemetry(null), null);
 assert.equal(validateTelemetry({ ...payload, device_id: "intruder" }, now).device_id, "esp32-01");
 console.log("Ingest validation passed");
+assert.equal(validateTelemetry({...payload,timestamp:now-3600000},now,86400000).tds,821.5);
+assert.equal(validateTelemetry({...payload,timestamp:now-86400001},now,86400000),null);

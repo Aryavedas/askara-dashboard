@@ -3,7 +3,7 @@
 import { Activity, ArrowDownRight, ArrowUpRight, CheckCircle2, Info } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { Reading } from "./use-telemetry";
-import { tdsPeriods } from "./tds-periods";
+import { tdsPeriods, tdsPeriodMean } from "./tds-periods";
 import { LEGACY_TARGETS, type PlantProfile } from "@/lib/plant-settings";
 
 const formatPpm = (value: number) => Math.round(value).toLocaleString("id-ID");
@@ -19,7 +19,7 @@ export function TdsChart({ readings, profile = LEGACY_TARGETS }: { readings: Rea
   const MAX_SCALE = Math.ceil(Math.max(1000, IDEAL_MAX * 1.15, ...history.map(point => point.tds)) / 100) * 100;
 
   const values = history.map((h) => h.tds);
-  const avgTds = Math.round(values.reduce((a, b) => a + b, 0) / values.length);
+  const avgTds = Math.round(tdsPeriodMean(periods)!);
   const maxTds = Math.max(...values);
   const minTds = Math.min(...values);
 
@@ -74,7 +74,7 @@ export function TdsChart({ readings, profile = LEGACY_TARGETS }: { readings: Rea
             const isSelected = selected.timestamp === point.timestamp;
             const percent = point.tds === undefined ? 0 : Math.min(100, Math.max(0, point.tds / MAX_SCALE * 100));
             return <div key={point.timestamp} className="relative z-10 min-w-0 text-center">
-              {point.tds === undefined ? <div className="relative h-28 min-[720px]:h-36" aria-label={`Periode ${point.time} WIB: belum ada data`}><span className="absolute inset-x-0 bottom-1 text-[10px] text-[var(--muted)]">—</span></div> : <button type="button" onClick={() => setSelected(point.timestamp)} aria-pressed={isSelected} aria-label={`Rata-rata TDS periode ${point.time} WIB: ${formatPpm(point.tds)} ppm`} className="group relative block h-28 w-full rounded-md focus-visible:outline-2 focus-visible:outline-[var(--accent)] min-[720px]:h-36">
+              {point.tds === undefined ? <div className="relative h-28 min-[720px]:h-36" aria-label={`Periode ${point.time} WIB: tidak ada rekaman tersimpan`}><span className="absolute inset-x-0 bottom-1 text-[10px] text-[var(--muted)]">—</span></div> : <button type="button" onClick={() => setSelected(point.timestamp)} aria-pressed={isSelected} aria-label={`Rata-rata TDS periode ${point.time} WIB: ${formatPpm(point.tds)} ppm dari ${point.count} sampel`} className="group relative block h-28 w-full rounded-md focus-visible:outline-2 focus-visible:outline-[var(--accent)] min-[720px]:h-36">
                 <span aria-hidden="true" className="absolute inset-x-0 bottom-0 top-5">
                   <span className={`absolute bottom-0 left-1/2 w-5 -translate-x-1/2 rounded-md transition-[height,background-color] duration-300 motion-reduce:transition-none min-[720px]:w-7 ${isSelected ? "bg-[var(--accent)]" : "bg-[var(--accent)]/45 group-hover:bg-[var(--accent)]/75"}`} style={{ height: `${percent}%` }} />
                   <span className={`absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] font-medium tabular-nums ${isSelected ? "text-[var(--accent)]" : "text-[var(--muted)]"}`} style={{ bottom: `calc(${percent}% + 4px)` }}>{formatPpm(point.tds)}</span>

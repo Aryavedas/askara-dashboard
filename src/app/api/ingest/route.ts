@@ -26,12 +26,16 @@ export async function POST(request: Request) {
       body += decoder.decode(value, { stream: true });
     }
     body += decoder.decode();
-    const data = validateTelemetry(JSON.parse(body));
+    const data = validateTelemetry(JSON.parse(body), Date.now(), 86400000);
     if (!data) return Response.json({ error: "Data sensor tidak valid atau kedaluwarsa" }, { status: 400 });
-    const response = await fetch(`${url}/rest/v1/device_telemetry?on_conflict=device_id`, {
+    // Delayed device retries fill their original minute without replacing the latest snapshot.
+    const delayed = Date.now() - Date.parse(data.recorded_at) > 60000;
+    const table = delayed ? "sensor_readings?on_conflict=device_id,minute" : "device_telemetry?on_conflict=device_id";
+    const row = delayed ? { ...data, minute: new Date(Math.floor(Date.parse(data.recorded_at) / 60000) * 60000).toISOString() } : data;
+    const response = await fetch(`${url}/rest/v1/${table}`, {
       method: "POST",
-      headers: { apikey: secret, ...(secret.startsWith("eyJ") ? { Authorization: `Bearer ${secret}` } : {}), "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
-      body: JSON.stringify(data), cache: "no-store", signal: AbortSignal.timeout(5000),
+      headers: { apikey: secret, ...(secret.startsWith("eyJ") ? { Authorization: `Bearer ${secret}` } : {}), "Content-Type": "application/json", Prefer: `resolution=${delayed ? "ignore" : "merge"}-duplicates,return=minimal` },
+      body: JSON.stringify(row), cache: "no-store", signal: AbortSignal.timeout(5000),
     });
     if (!response.ok) return Response.json({ error: "Penyimpanan sensor gagal" }, { status: 502 });
     return Response.json({ ok: true });
