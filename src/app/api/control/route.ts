@@ -1,6 +1,6 @@
 import { connectAsync, type MqttClient } from "mqtt";
 import { authorizeControl, signCommand } from "@/lib/mqtt-command";
-import { deliverControl } from "@/lib/control-delivery";
+import { checkDeleteRequest, deliverControl } from "@/lib/control-delivery";
 
 export async function POST(request: Request) {
   const password = process.env.MQTT_CONTROL_PASSWORD;
@@ -35,6 +35,10 @@ export async function POST(request: Request) {
     try {
       // Preserve broker ACLs: the writer only publishes, the reader only subscribes.
       ackReader = await connectAsync(url, { username: readUsername, password: readPassword, clean: true, reconnectPeriod: 0, connectTimeout: 4000, protocolVersion: 4 });
+      if (command.output === "profiles-delete") {
+        const error = await checkDeleteRequest(ackReader, JSON.parse(command.settings!));
+        if (error) return Response.json({ error }, { status: 409 });
+      }
       // Sign at dispatch time so connection setup does not consume command TTL.
       const freshCommand = signCommand(JSON.parse(body), secret);
       if (!freshCommand) return Response.json({ error: "Perintah tidak valid." }, { status: 400 });

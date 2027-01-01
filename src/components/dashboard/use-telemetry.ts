@@ -69,7 +69,9 @@ export function useTelemetry() {
         pending.current = null;
         sending.current = false;
         setPendingOutput(null);
-        setControlMessage("Belum ada konfirmasi ESP32. Periksa kondisi perangkat sebelum mengulang.");
+        setControlMessage(pendingOutputRef.current === "profiles-delete"
+          ? "Penghapusan belum dikonfirmasi. Periksa koneksi dan dukungan hapus pada firmware ESP32."
+          : "Belum ada konfirmasi ESP32. Periksa kondisi perangkat sebelum mengulang.");
         setControlFailed(true);
       }
     }

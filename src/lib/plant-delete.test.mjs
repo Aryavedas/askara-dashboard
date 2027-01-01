@@ -17,11 +17,31 @@ test("empty, duplicate, oversized or invalid deletion selections are rejected", 
   }
   assert.equal(parseProfileDelete({ revision: 0, ids: ["a"] }), null);
 });
-test("deleting active or all plants supports an unarmed empty selection", () => {
+test("legacy device state permits no active plant only when unarmed", () => {
   for (const profiles of [[], [DEFAULT_PROFILE]]) {
     const state = { revision: 9, activeId: "", profiles, armed: false, reason: "Belum ada tanaman aktif" };
     assert.deepEqual(parsePlantState(state), state);
     assert.equal(parsePlantState({...state, armed: true}), undefined);
     assert.deepEqual(parsePlantState({...state, profiles: undefined}, state), state);
   }
+});
+
+import { EventEmitter } from "node:events";
+import { checkDeleteRequest } from "./control-delivery.ts";
+
+test("server protects active plant even in a mixed batch and rejects stale selection", async () => {
+  const reader = new EventEmitter();
+  const plants = {revision: 9, activeId: "selada", armed: false, reason: "Manual",
+    profiles: [DEFAULT_PROFILE, {...DEFAULT_PROFILE, id: "selada", name: "Selada"}]};
+  reader.subscribe = (topic, options, callback) => {
+    callback(null, [{qos: 1}]);
+    reader.emit("message", topic, Buffer.from(JSON.stringify({ timestamp: Date.now(), activeOutput: null, plants })));
+  };
+  const check = (ids, revision = 9) => checkDeleteRequest(reader, { ids, revision }, 50);
+  assert.equal(await check(["kangkung"]), null);
+  assert.match(await check(["selada"]), /sedang digunakan/);
+  assert.match(await check(["kangkung", "selada"]), /sedang digunakan/);
+  assert.match(await check(["kangkung"], 8), /berubah/);
+  assert.match(await check(["unknown"]), /berubah/);
+  assert.equal(reader.listenerCount("message"), 0);
 });
