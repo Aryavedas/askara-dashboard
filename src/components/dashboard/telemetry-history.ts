@@ -15,3 +15,30 @@ export function mergeHistory(points: Reading[], start: number): Reading[] {
   }
   return [...minutes.values()];
 }
+
+export const DAY = 86400000;
+export const wibDate = (ms: number) => new Date(ms + 7 * 3600000).toISOString().slice(0, 10);
+export const periods = {
+  today: "Hari ini", yesterday: "Kemarin", week: "7 hari terakhir", month: "30 hari terakhir",
+  custom: "Rentang tanggal", six: "6 jam terakhir hari ini", hour: "1 jam terakhir hari ini",
+};
+export type Period = keyof typeof periods;
+
+export function historyRange(period: Period, now: number, from: string, to: string) {
+  const midnight = (date: string) => Date.parse(date + "T00:00:00+07:00");
+  const today = midnight(wibDate(now));
+  const end = today + DAY;
+  switch (period) {
+    case "custom": {
+      const start = midnight(from), last = midnight(to);
+      if (!(start <= last && last <= today) || wibDate(start) !== from || wibDate(last) !== to) return null;
+      return { start, end: last + DAY };
+    }
+    case "yesterday": return { start: today - DAY, end: today };
+    case "week": return { start: end - 7 * DAY, end };
+    case "month": return { start: end - 30 * DAY, end };
+    case "hour":
+    case "six": return { start: Math.max(today, now - (period === "hour" ? 1 : 6) * 3600000), end };
+    default: return { start: today, end };
+  }
+}

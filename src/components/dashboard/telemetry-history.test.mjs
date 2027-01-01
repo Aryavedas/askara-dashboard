@@ -7,3 +7,18 @@ assert.equal(result.length, 2);
 assert.equal(result[0].tds, 800);
 assert.equal(result[1].tds, 900);
 console.log("Minute history and day boundaries passed");
+
+import { DAY, historyRange, wibDate } from "./telemetry-history.ts";
+const midnight = Date.parse("2027-01-01T00:00:00+07:00");
+const now = midnight + 123456;
+const range = (period, from = "", to = "") => historyRange(period, now, from, to);
+assert.equal(wibDate(midnight - 1), "2026-12-31");
+assert.deepEqual(range("yesterday"), { start: midnight - DAY, end: midnight });
+assert.deepEqual(range("week"), { start: midnight - 6 * DAY, end: midnight + DAY });
+assert.deepEqual(range("month"), { start: midnight - 29 * DAY, end: midnight + DAY });
+assert.deepEqual(range("custom", "2026-12-31", "2026-12-31"), range("yesterday"));
+assert.deepEqual(range("custom", "2026-12-31", "2027-01-01"), { start: midnight - DAY, end: midnight + DAY });
+assert.equal(range("custom", "2027-01-01", "2026-12-31"), null);
+assert.equal(range("custom", "2027-01-01", "2027-01-02"), null);
+assert.equal(range("custom", "", ""), null);
+assert.equal(range("hour").start, midnight);
