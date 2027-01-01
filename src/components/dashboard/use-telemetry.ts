@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { MqttClient } from "mqtt";
 import { supabase } from "./supabase";
 import { parseReading, parseSupabaseReading, type Reading } from "./telemetry-reading";
-import { mergeHistory, todayStart } from "./telemetry-history";
+import { todayStart } from "./telemetry-history";
 import { MQTT_ROOT, parseDeviceState, type DeviceState, type Output, type CommandSettings } from "@/lib/mqtt-protocol";
 import type { PlantState } from "@/lib/plant-settings";
 import { connectionReady, isFresh, receivedAt } from "./connection-freshness";
@@ -87,14 +87,17 @@ export function useTelemetry() {
       try {
         const start = todayStart();
         const points: Reading[] = [];
-        for (let offset = 0; offset < 1500; offset += 500) {
-          const result = await supabase.from("sensor_readings").select("recorded_at,ph,tds,temperature,water_full,ph_calibrated,tds_calibrated").eq("device_id", "esp32-01").gte("recorded_at", new Date(start).toISOString()).lt("recorded_at", new Date(start + 86400000).toISOString()).order("recorded_at").range(offset, offset + 499).abortSignal(AbortSignal.timeout(10000));
+        for (let offset = 0; ; offset += 500) {
+          const result = await supabase.from("sensor_readings").select("recorded_at,ph,tds,temperature,water_full,ph_calibrated,tds_calibrated").eq("device_id", "esp32-01").gte("recorded_at", new Date(start).toISOString()).lt("recorded_at", new Date(start + 86400000).toISOString()).order("recorded_at").order("minute").range(offset, offset + 499).abortSignal(AbortSignal.timeout(10000));
           if (result.error) throw result.error;
           for (const row of result.data) { const point = parseSupabaseReading(row); if (point) points.push(point); }
           if (stopped) return;
           if (result.data.length < 500) break;
         }
-        if (!stopped) setHistory(mergeHistory(points, todayStart()));
+        if (!stopped) setHistory(points.filter(point => {
+          const time = Date.parse(point.timestamp);
+          return time >= todayStart() && time < todayStart() + 86400000;
+        }));
       } catch { if (!stopped) setError("Riwayat belum dapat dimuat; data langsung tetap memakai MQTT."); }
       finally { historyLoading = false; }
     }

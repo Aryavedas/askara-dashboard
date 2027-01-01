@@ -4,6 +4,7 @@ export type SensorKey = "ph" | "tds" | "temperature";
 const physicalBounds = { ph: [0, 14], tds: [0, 10000], temperature: [-55, 125] } as const;
 export function measurement(point: Reading, key: SensorKey): number | null {
   const value = point[key];
+  if (point.source === "database") return typeof value === "number" && Number.isFinite(value) ? value : null;
   const [min, max] = physicalBounds[key];
   if ((key === "ph" && point.phCalibrated === false) || (key === "tds" && point.tdsCalibrated === false)) return null;
   return typeof value === "number" && Number.isFinite(value) && value >= min && value <= max ? value : null;
@@ -36,7 +37,7 @@ export function researchCsv(points: Reading[], context: { profile: string; senso
     ["Perangkat", "esp32-01"], ["Jenis data", context.simulated ? "Simulasi" : "Pengukuran perangkat"],
     ["Profil acuan saat ekspor", context.profile], ["Sensor acuan", context.sensor],
     ["Batas minimum", context.min, context.unit], ["Batas maksimum", context.max, context.unit],
-    ["Catatan", "Satu sampel pertama per menit dari riwayat tersedia hari ini; batas profil saat ini, bukan rekaman profil historis. Kosong berarti tidak tersedia atau tidak memenuhi validasi."],
+    ["Catatan", "Rekaman database pada periode terpilih. Nilai tersimpan ditampilkan tanpa penyaringan kalibrasi atau pengelompokan ulang. Batas profil memakai pengaturan saat ekspor. Kolom kosong berarti nilai tidak tersedia."],
     ["Waktu UTC", "Waktu WIB (UTC+07:00)", "pH", "TDS (ppm)", "Suhu (C)", "Kalibrasi pH", "Kalibrasi TDS"],
     ...points.map(p => [p.timestamp, new Date(Date.parse(p.timestamp) + 7 * 3600000).toISOString().replace("T", " ").replace("Z", " +07:00"), measurement(p, "ph"), measurement(p, "tds"), measurement(p, "temperature"), p.phCalibrated === undefined ? "Tidak tersedia" : p.phCalibrated ? "Ya" : "Tidak", p.tdsCalibrated === undefined ? "Tidak tersedia" : p.tdsCalibrated ? "Ya" : "Tidak"]),
   ];

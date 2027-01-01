@@ -1,6 +1,7 @@
 import { parseCalibration, type Calibration } from "../../lib/calibration.ts";
 
 export type Reading = {
+  source?: "database";
   calibration?: Calibration;
   ph?: number;
   tds?: number;
@@ -33,10 +34,14 @@ export function parseReading(value: unknown): Reading | null {
 }
 
 export function parseSupabaseReading(row: Record<string, unknown>): Reading | null {
-  return parseReading({
-    ph: row.ph, tds: row.tds, temperature: row.temperature,
-    waterFull: row.water_full, phCalibrated: row.ph_calibrated,
-    tdsCalibrated: row.tds_calibrated,
-    timestamp: typeof row.recorded_at === "string" ? Date.parse(row.recorded_at) : null,
-  });
+  const timestamp = typeof row.recorded_at === "string" ? Date.parse(row.recorded_at) : NaN;
+  if (!Number.isFinite(timestamp)) return null;
+  const number = (value: unknown) => typeof value === "number" && Number.isFinite(value) ? value : undefined;
+  const boolean = (value: unknown) => typeof value === "boolean" ? value : undefined;
+  return {
+    source: "database",
+    ph: number(row.ph), tds: number(row.tds), temperature: number(row.temperature),
+    phCalibrated: boolean(row.ph_calibrated), tdsCalibrated: boolean(row.tds_calibrated),
+    waterFull: boolean(row.water_full), timestamp: new Date(timestamp).toISOString(),
+  };
 }

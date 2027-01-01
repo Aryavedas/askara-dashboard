@@ -23,3 +23,12 @@ test('CSV preserves raw numeric values and missing cells, quotes metadata and us
  assert.ok(csv.includes('07:00:00.000 +07:00'));
  assert.ok(csv.includes('"","357.123","32.2","Tidak","Tidak tersedia"'));
 });
+
+test('stored database values remain visible regardless of calibration flags', async()=>{
+ const {parseSupabaseReading}=await import('./telemetry-reading.ts');
+ const rows=[0,4,8].map(second=>parseSupabaseReading({recorded_at:`2027-01-01T01:00:0${second}.000Z`,ph:6.12,tds:812,temperature:25,ph_calibrated:false,tds_calibrated:false}));
+ assert.equal(rows.length,3);
+ for(const row of rows){assert.equal(measurement(row,'ph'),6.12);assert.equal(measurement(row,'tds'),812);assert.equal(row.tdsCalibrated,false);}
+ assert.equal(analyzeSensor(rows,'tds',700,900).count,3);
+ assert.equal(measurement(parseSupabaseReading({recorded_at:'2027-01-01T01:00:12Z',tds:null}),'tds'),null);
+});
