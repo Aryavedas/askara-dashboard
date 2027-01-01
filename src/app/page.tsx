@@ -85,7 +85,7 @@ export default function HomePage() {
           <div className="mb-3 flex items-center justify-between gap-3"><h1 className="text-base font-semibold tracking-tight text-[var(--ink)] sm:text-xl">{activeTab === "home" ? "Ringkasan tandon" : activeTab === "devices" ? "Perangkat" : activeTab === "plants" ? "Tanaman" : "Data sensor"}</h1>{plant && <button type="button" onClick={() => navigate("plants")} className="flex min-h-11 max-w-[45%] items-center gap-1.5 text-right text-xs font-medium text-[var(--accent)]"><Sprout aria-hidden="true" className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{plant.name}</span></button>}</div>
           <div hidden={activeTab !== "plants"}><PlantsPanel {...telemetry} operatorCode={operatorCode} onRequestAccess={openControlAccess} /></div>
           {activeTab === "devices" && <DevicesPanel operatorCode={operatorCode} onRequestAccess={openControlAccess} {...telemetry} highlighted={destination?.target} />}
-          {activeTab === "data" && <TelemetryPanel profile={profile} {...telemetry} history={telemetry.liveHistory} archiveHistory={telemetry.history} />}
+          {activeTab === "data" && <TelemetryPanel profile={profile} {...telemetry} history={telemetry.history} archiveHistory={telemetry.history} />}
           <div hidden={activeTab !== "home"}>
           <DashboardMetrics profile={profile} reading={telemetry.reading} connected={telemetry.connected} onNavigate={smartNavigate} />
           <section className="grid items-start gap-3 min-[1100px]:grid-cols-[minmax(0,1.3fr)_minmax(340px,1fr)] min-[1100px]:gap-0 min-[1100px]:overflow-hidden min-[1100px]:rounded-md min-[1100px]:border min-[1100px]:border-[var(--line)] min-[1100px]:bg-[var(--surface)]">

@@ -13,7 +13,6 @@ export type { Reading } from "./telemetry-reading";
 export function useTelemetry() {
   const [reading, setReading] = useState<Reading | null>(null);
   const [history, setHistory] = useState<Reading[]>([]);
-  const [liveHistory, setLiveHistory] = useState<Reading[]>([]);
   const [connected, setConnected] = useState(false);
   const [controlsConnected, setControlsConnected] = useState(false);
   const [deviceState, setDeviceState] = useState<DeviceState | null>(null);
@@ -89,13 +88,13 @@ export function useTelemetry() {
         const start = todayStart();
         const points: Reading[] = [];
         for (let offset = 0; offset < 1500; offset += 500) {
-          const result = await supabase.from("sensor_readings").select("*").eq("device_id", "esp32-01").gte("recorded_at", new Date(start).toISOString()).lt("recorded_at", new Date(start + 86400000).toISOString()).order("recorded_at").range(offset, offset + 499);
+          const result = await supabase.from("sensor_readings").select("recorded_at,ph,tds,temperature,water_full,ph_calibrated,tds_calibrated").eq("device_id", "esp32-01").gte("recorded_at", new Date(start).toISOString()).lt("recorded_at", new Date(start + 86400000).toISOString()).order("recorded_at").range(offset, offset + 499).abortSignal(AbortSignal.timeout(10000));
           if (result.error) throw result.error;
           for (const row of result.data) { const point = parseSupabaseReading(row); if (point) points.push(point); }
           if (stopped) return;
           if (result.data.length < 500) break;
         }
-        if (!stopped) setHistory(previous => mergeHistory([...points, ...previous], start));
+        if (!stopped) setHistory(mergeHistory(points, todayStart()));
       } catch { if (!stopped) setError("Riwayat belum dapat dimuat; data langsung tetap memakai MQTT."); }
       finally { historyLoading = false; }
     }
@@ -143,10 +142,6 @@ export function useTelemetry() {
               lastTelemetryReceivedAt = receivedAt(timestamp, Boolean(packet.retain));
               if (!packet.retain) deviceAvailable = true;
               setReading(next);
-              if (!next.calibration?.active) {
-                setLiveHistory(previous => previous.at(-1)?.timestamp === next.timestamp ? previous : [...previous.slice(-29), next]);
-                setHistory(previous => mergeHistory([...previous, next], todayStart()));
-              }
             } else if (topic.endsWith("/state")) {
               const state = parseDeviceState(data, latestPlants);
               if (state && state.timestamp >= stateTimestamp) {
@@ -241,5 +236,5 @@ export function useTelemetry() {
       setControlMessage(cause instanceof Error ? cause.message : "Konfirmasi belum diterima.");
     }
   }
-  return { reading, history, liveHistory, connected, controlsConnected, error, simulated: false, deviceState, pendingOutput, controlMessage, controlFailed, sendCommand };
+  return { reading, history, connected, controlsConnected, error, simulated: false, deviceState, pendingOutput, controlMessage, controlFailed, sendCommand };
 }

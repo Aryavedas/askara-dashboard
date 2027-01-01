@@ -15,7 +15,7 @@ export function TdsChart({ readings, profile = LEGACY_TARGETS }: { readings: Rea
   const history = periods.filter((point): point is typeof point & { tds: number } => point.tds !== undefined);
   const [selection, setSelected] = useState<string | null>(null);
   const selected = history.find(point => point.timestamp === selection) ?? history.at(-1);
-  if (!selected) return <article className="flex min-h-44 flex-col justify-center rounded-md border border-[var(--line)] bg-[var(--surface)] p-5 min-[1100px]:rounded-none min-[1100px]:border-0 min-[1100px]:p-6"><Activity aria-hidden="true" className="mb-3 h-5 w-5 text-[var(--accent)]" /><h2 className="text-sm font-semibold text-[var(--ink)]">Riwayat nutrisi</h2><p className="mt-1.5 max-w-sm text-xs leading-relaxed text-[var(--muted)]">Grafik akan terisi setelah data diterima. Setiap batang merangkum pembacaan selama 4 jam.</p></article>;
+  if (!selected) return <article className="flex min-h-44 flex-col justify-center rounded-md border border-[var(--line)] bg-[var(--surface)] p-5 min-[1100px]:rounded-none min-[1100px]:border-0 min-[1100px]:p-6"><Activity aria-hidden="true" className="mb-3 h-5 w-5 text-[var(--accent)]" /><h2 className="text-sm font-semibold text-[var(--ink)]">Riwayat nutrisi</h2><p className="mt-1.5 max-w-sm text-xs leading-relaxed text-[var(--muted)]">Grafik akan terisi setelah rekaman tersedia di database. Setiap batang merangkum pembacaan selama 4 jam.</p></article>;
   const MAX_SCALE = Math.ceil(Math.max(1000, IDEAL_MAX * 1.15, ...history.map(point => point.tds)) / 100) * 100;
 
   const values = history.map((h) => h.tds);
